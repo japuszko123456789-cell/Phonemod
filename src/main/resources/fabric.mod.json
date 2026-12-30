@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "blockphone",
+  "version": "1.0.0",
+  "name": "Block Phone",
+  "description": "A fully client-side phone with a web browser.",
+  "environment": "client",
+  "entrypoints": { "client": ["dev.blockphone.BlockPhone"] },
+  "mixins": ["blockphone.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.18.3",
+    "minecraft": "1.21.11",
+    "java": ">=21",
+    "fabric-api": "*",
+    "rinku": ">=3.0.7"
+  }
+}

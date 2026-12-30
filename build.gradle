@@ -1,0 +1,22 @@
+plugins {
+    id 'fabric-loom' version "${loom_version}"
+}
+
+version = '1.0.0'
+base { archivesName = 'blockphone-fabric-1.21.11' }
+
+repositories {
+    maven { url = 'https://keksuccino.github.io/maven/' }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_version}"
+    // The Chromium browser library. "include" puts it inside our jar.
+    modImplementation "de.keksuccino:rinku-fabric:${rinku_version}"
+    include "de.keksuccino:rinku-fabric:${rinku_version}"
+}
+
+tasks.withType(JavaCompile).configureEach { options.release = 21 }
