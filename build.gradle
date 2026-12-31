@@ -2,7 +2,7 @@ plugins {
     id 'fabric-loom' version "${loom_version}"
 }
 
-version = '1.0.0'
+version = '1.1.0'
 base { archivesName = 'blockphone-fabric-1.21.11' }
 
 repositories {
@@ -20,3 +20,14 @@ dependencies {
 }
 
 tasks.withType(JavaCompile).configureEach { options.release = 21 }
+
+// A test that starts the game and uses the phone like a player would.
+fabricApi {
+    configureTests {
+        createSourceSet = true
+        modId = 'blockphone-test'
+        enableGameTests = false
+        enableClientGameTests = true
+        eula = true
+    }
+}

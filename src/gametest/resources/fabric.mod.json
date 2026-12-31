@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "id": "blockphone-test",
+  "version": "1.0.0",
+  "environment": "client",
+  "entrypoints": { "fabric-client-gametest": ["dev.blockphone.test.PhoneTest"] }
+}

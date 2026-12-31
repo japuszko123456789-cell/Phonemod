@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "blockphone",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "name": "Block Phone",
   "description": "A fully client-side phone with a web browser.",
   "environment": "client",

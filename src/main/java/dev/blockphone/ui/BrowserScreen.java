@@ -1,6 +1,8 @@
-package dev.blockphone;
+package dev.blockphone.ui;
 
 import de.keksuccino.rinku.RinkuBrowser;
+import dev.blockphone.Phone;
+import dev.blockphone.app.BrowserApp;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
@@ -14,10 +16,10 @@ import net.minecraft.resources.Identifier;
 import org.lwjgl.glfw.GLFW;
 
 /** The phone held up to your face: the page fills the window, with a small toolbar. */
-public class PhoneScreen extends Screen {
+public class BrowserScreen extends Screen {
     private EditBox address;
 
-    public PhoneScreen() {
+    public BrowserScreen() {
         super(Component.literal("Phone"));
     }
 
@@ -50,9 +52,9 @@ public class PhoneScreen extends Screen {
         return x + w + 2;
     }
 
-    private void go(String input) {
+    public void go(String input) {
         if (input.isBlank()) return;
-        String url = Phone.toUrl(input);
+        String url = BrowserApp.toUrl(input);
         browser().loadURL(url);
         address.setValue(url);
         setFocused(null);
@@ -79,7 +81,7 @@ public class PhoneScreen extends Screen {
         if (browser() != null && browser().isTextureReady()) {
             Identifier texture = browser().getTextureIdentifier();
             int h = height - Phone.BAR;
-            graphics.blit(RenderPipelines.GUI_TEXTURED, texture, 0, Phone.BAR, 0, 0, width, h, width, h);
+            graphics.blit(RenderPipelines.GUI_TEXTURED, texture, left(), Phone.BAR, 0, 0, pageWidth(), h, pageWidth(), h);
         }
     }
 
@@ -93,8 +95,17 @@ public class PhoneScreen extends Screen {
         return false;
     }
 
+    /** Width of the page in GUI pixels: narrow when the phone is upright. */
+    private int pageWidth() {
+        return Phone.portrait() ? (height - Phone.BAR) * 9 / 16 : width;
+    }
+
+    private int left() {
+        return (width - pageWidth()) / 2;
+    }
+
     private int px(double x) {
-        return (int) (x * minecraft.getWindow().getGuiScale());
+        return (int) ((x - left()) * minecraft.getWindow().getGuiScale());
     }
 
     private int py(double y) {

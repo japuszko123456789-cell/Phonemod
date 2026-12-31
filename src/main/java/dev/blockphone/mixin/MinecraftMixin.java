@@ -1,6 +1,7 @@
 package dev.blockphone.mixin;
 
 import dev.blockphone.Phone;
+import dev.blockphone.ui.RadialScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
 import net.minecraft.client.player.LocalPlayer;
@@ -21,8 +22,11 @@ public abstract class MinecraftMixin {
     private void blockphone$keys(CallbackInfo info) {
         // Sneak + F still swaps your real items.
         if (player == null || player.isSpectator() || options.keyShift.isDown()) return;
-        while (options.keySwapOffhand.consumeClick()) {
-            Phone.cycle((Minecraft) (Object) this);
+        boolean pressed = false;
+        while (options.keySwapOffhand.consumeClick()) pressed = true;
+        if (pressed) {
+            Minecraft mc = (Minecraft) (Object) this;
+            mc.setScreen(RadialScreen.main(mc));
         }
         // Don't drop the real item hidden behind the phone.
         if (Phone.holding() == Phone.Holding.MAIN_HAND) {
