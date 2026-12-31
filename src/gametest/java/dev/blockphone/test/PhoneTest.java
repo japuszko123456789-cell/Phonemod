@@ -23,8 +23,17 @@ public class PhoneTest implements FabricClientGameTest {
         for (int i = 0; i < 6000 && !context.computeOnClient(mc -> Rinku.isInitialized()); i++) wait(context, 1);
         check(context.computeOnClient(mc -> Rinku.isInitialized()), "browser never started");
         // Build machines have no graphics card. Tick slowly while loading so the world has time to appear.
+        int[] loading = {0};
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
-            if (mc.screen instanceof LevelLoadingScreen) sleep(200);
+            if (!(mc.screen instanceof LevelLoadingScreen)) return;
+            sleep(100);
+            if (++loading[0] == 600) {
+                Thread.getAllStackTraces().forEach((thread, stack) -> {
+                    if (!thread.getName().matches("Server thread|Worker.*|Render thread")) return;
+                    System.out.println("BLOCKPHONE STACK " + thread.getName() + " " + thread.getState());
+                    for (int i = 0; i < Math.min(14, stack.length); i++) System.out.println("BLOCKPHONE   " + stack[i]);
+                });
+            }
         });
         try (TestSingleplayerContext world = context.worldBuilder().create()) {
             world.getClientWorld().waitForChunksRender();

@@ -31,3 +31,9 @@ fabricApi {
         eula = true
     }
 }
+
+loom {
+    runs {
+        configureEach { vmArg '-Dfabric.client.gametest.disableNetworkSynchronizer=true' }
+    }
+}
