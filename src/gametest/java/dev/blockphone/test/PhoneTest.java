@@ -7,9 +7,12 @@ import dev.blockphone.app.Apps;
 import dev.blockphone.ui.BrowserScreen;
 import dev.blockphone.ui.CameraScreen;
 import dev.blockphone.ui.RadialScreen;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+
+import net.minecraft.client.gui.screens.LevelLoadingScreen;
 
 import java.nio.file.Files;
 
@@ -19,6 +22,10 @@ public class PhoneTest implements FabricClientGameTest {
     public void runTest(ClientGameTestContext context) {
         for (int i = 0; i < 6000 && !context.computeOnClient(mc -> Rinku.isInitialized()); i++) wait(context, 1);
         check(context.computeOnClient(mc -> Rinku.isInitialized()), "browser never started");
+        // Build machines have no graphics card. Tick slowly while loading so the world has time to appear.
+        ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+            if (mc.screen instanceof LevelLoadingScreen) sleep(200);
+        });
         try (TestSingleplayerContext world = context.worldBuilder().create()) {
             world.getClientWorld().waitForChunksRender();
 
@@ -99,12 +106,16 @@ public class PhoneTest implements FabricClientGameTest {
     /** Lets both real time and game ticks pass, since web pages load in real time. */
     private static void wait(ClientGameTestContext context, int ticks) {
         for (int i = 0; i < ticks; i++) {
-            try {
-                Thread.sleep(50);
-            } catch (InterruptedException e) {
-                throw new RuntimeException(e);
-            }
+            sleep(50);
             context.waitTick();
+        }
+    }
+
+    private static void sleep(int millis) {
+        try {
+            Thread.sleep(millis);
+        } catch (InterruptedException e) {
+            throw new RuntimeException(e);
         }
     }
 
