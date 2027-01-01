@@ -1,7 +1,6 @@
 package dev.blockphone;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
@@ -18,8 +17,8 @@ public class HeadphonesLayer extends RenderLayer<AvatarRenderState, PlayerModel>
     @Override
     public void submit(PoseStack pose, SubmitNodeCollector collector, int light, AvatarRenderState state,
                        float yRot, float xRot) {
-        Minecraft mc = Minecraft.getInstance();
-        if (!Phone.headphones() || mc.player == null || state.id != mc.player.getId() || state.isInvisible) return;
+        Others.Look look = Others.look(state.id);
+        if (look == null || !look.headphones() || state.isInvisible) return;
         pose.pushPose();
         getParentModel().head.translateAndRotate(pose);
         collector.submitCustomGeometry(pose, RenderTypes.text(PhoneModel.WHITE), (p, out) -> {

@@ -1,5 +1,6 @@
 package dev.blockphone;
 
+import dev.blockphone.net.Social;
 import dev.blockphone.ui.PhoneScreen;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
@@ -51,7 +52,10 @@ public final class Phone {
         if (stage == Stage.CAMERA) leaveCamera(mc);
         stage = Stage.AWAY;
         unlocking = 0;
-        if (!headphones) Browser.media(false);
+        if (!headphones) {
+            Browser.media(false);
+            Social.hangUp();
+        }
     }
 
     public static void unlock() {
@@ -68,7 +72,10 @@ public final class Phone {
     public static void toggleHeadphones(Minecraft mc) {
         headphones = !headphones;
         if (headphones) Browser.media(true);
-        else if (!out()) Browser.media(false);
+        else if (!out()) {
+            Browser.media(false);
+            Social.hangUp();
+        }
         message(mc, headphones ? "Headphones on" : "Headphones off");
         click(headphones ? 1.4f : 1.0f);
     }
@@ -148,6 +155,7 @@ public final class Phone {
         draw = previousDraw = unlocking = 0;
         headphones = false;
         selfie = false;
+        Social.reset();
         Flashlight.off();
         Browser.close();
     }

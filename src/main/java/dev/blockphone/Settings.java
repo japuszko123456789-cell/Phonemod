@@ -14,6 +14,10 @@ public final class Settings {
 
     private Settings() {}
 
+    /** The relay's address with ?key=password on the end. Empty means messages and calls are off. */
+    public static String relay() { return VALUES.getProperty("relay", "").trim(); }
+    public static void setRelay(String link) { set("relay", link.trim()); }
+
     public static String lockWallpaper() { return VALUES.getProperty("lockWallpaper", "Sky"); }
     public static String homeWallpaper() { return VALUES.getProperty("homeWallpaper", "Hills"); }
 
