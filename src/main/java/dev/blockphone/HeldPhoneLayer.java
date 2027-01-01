@@ -17,7 +17,7 @@ public class HeldPhoneLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
     @Override
     public void submit(PoseStack pose, SubmitNodeCollector collector, int light, AvatarRenderState state,
                        float yRot, float xRot) {
-        Others.Look look = Others.look(state.id);
+        Self.Look look = Self.look(state.id);
         if (look == null || !look.holding() || state.isInvisible) return;
         pose.pushPose();
         getParentModel().body.translateAndRotate(pose);

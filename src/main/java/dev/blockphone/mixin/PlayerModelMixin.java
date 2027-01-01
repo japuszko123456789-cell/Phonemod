@@ -1,6 +1,6 @@
 package dev.blockphone.mixin;
 
-import dev.blockphone.Others;
+import dev.blockphone.Self;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class PlayerModelMixin {
     @Inject(method = "setupAnim(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;)V", at = @At("TAIL"))
     private void blockphone$hold(AvatarRenderState state, CallbackInfo info) {
-        Others.Look look = Others.look(state.id);
+        Self.Look look = Self.look(state.id);
         if (look == null || !look.holding()) return;
         HumanoidModel<?> model = (HumanoidModel<?>) (Object) this;
         model.rightArm.xRot = -1.0f;

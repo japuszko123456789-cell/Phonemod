@@ -1,6 +1,5 @@
 package dev.blockphone;
 
-import dev.blockphone.net.Social;
 import dev.blockphone.ui.CameraHud;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -27,7 +26,6 @@ public class BlockPhone implements ClientModInitializer {
         ClientTickEvents.START_CLIENT_TICK.register(Phone::startTick);
         ClientTickEvents.END_CLIENT_TICK.register(Phone::tick);
         ClientTickEvents.END_CLIENT_TICK.register(Flashlight::tick);
-        ClientTickEvents.END_CLIENT_TICK.register(Social::tick);
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(Phone::reset));
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("blockphone", "camera"), CameraHud::render);
         LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, context) -> {

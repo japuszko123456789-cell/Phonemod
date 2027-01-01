@@ -7,7 +7,6 @@ import dev.blockphone.Flashlight;
 import dev.blockphone.Phone;
 import dev.blockphone.Settings;
 import dev.blockphone.Shutter;
-import dev.blockphone.net.Social;
 import dev.blockphone.ui.PhoneScreen;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -19,7 +18,6 @@ import net.minecraft.client.gui.screens.LevelLoadingScreen;
 import net.minecraft.client.CameraType;
 
 import java.nio.file.Files;
-import java.util.UUID;
 
 @SuppressWarnings("UnstableApiUsage")
 public class PhoneTest implements FabricClientGameTest {
@@ -113,36 +111,41 @@ public class PhoneTest implements FabricClientGameTest {
             shot(context, "11-third-person");
             context.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
 
-            // Messages and calls, against the pretend second player.
-            context.runOnClient(mc -> Settings.setRelay("ws://127.0.0.1:8787/?key=test"));
-            for (int i = 0; i < 200 && context.computeOnClient(mc -> Social.peers().isEmpty()); i++) wait(context, 1);
-            check(context.computeOnClient(mc -> Social.peers().containsValue("TestBot")), "relay: nobody there");
-            UUID bot = context.computeOnClient(mc -> Social.peers().keySet().iterator().next());
             context.getInput().pressKey(o -> o.keyAttack);
             context.waitTicks(3);
-            open(context, PhoneScreen.App.MESSAGES);
-            context.runOnClient(mc -> ((PhoneScreen) mc.screen).openChat(bot));
-            context.waitTicks(3);
-            context.getInput().typeChars("call me");
+
+            open(context, PhoneScreen.App.CALCULATOR);
+            context.getInput().typeChars("12*3+4");
             context.getInput().pressKey(257); // Enter
-            for (int i = 0; i < 200 && context.computeOnClient(mc -> Social.call()) != Social.Call.RINGING; i++) wait(context, 1);
-            check(context.computeOnClient(mc -> Social.chat(bot).size() >= 2), "no reply to the message");
-            System.out.println("BLOCKPHONE message round trip worked");
-            shot(context, "12-incoming-call");
-            context.runOnClient(mc -> Social.accept());
-            wait(context, 40);
-            check(context.computeOnClient(mc -> Social.call()) == Social.Call.TALKING, "call did not connect");
-            shot(context, "13-talking");
-            context.runOnClient(mc -> Social.hangUp());
-            System.out.println("BLOCKPHONE call worked");
+            context.waitTicks(3);
+            String answer = context.computeOnClient(mc -> PhoneScreen.calculator().shown());
+            check(answer.equals("40"), "calculator said " + answer);
+            shot(context, "12-calculator");
+
+            open(context, PhoneScreen.App.STORE);
+            shot(context, "13-store");
+            context.runOnClient(mc -> {
+                for (PhoneScreen.App app : PhoneScreen.App.values()) {
+                    if (app.game() != null) Settings.setInstalled(app.name(), true);
+                }
+            });
             open(context, PhoneScreen.App.HOME);
-            shot(context, "14-home-again");
+            shot(context, "14-home-with-games");
+            for (PhoneScreen.App app : PhoneScreen.App.values()) {
+                if (app.game() == null) continue;
+                open(context, app);
+                context.getInput().pressKey(32); // Space
+                wait(context, 20);
+                shot(context, "15-game-" + app.name().toLowerCase(java.util.Locale.ROOT));
+            }
+            open(context, PhoneScreen.App.HOME);
+            shot(context, "16-home-again");
             context.setScreen(() -> null);
 
             context.getInput().pressKey(o -> o.keySwapOffhand);
             wait(context, 30);
             stage(context, Phone.Stage.AWAY);
-            shot(context, "11-away");
+            shot(context, "17-away");
         }
         System.out.println("BLOCKPHONE TEST PASSED");
     }

@@ -17,7 +17,7 @@ public class HeadphonesLayer extends RenderLayer<AvatarRenderState, PlayerModel>
     @Override
     public void submit(PoseStack pose, SubmitNodeCollector collector, int light, AvatarRenderState state,
                        float yRot, float xRot) {
-        Others.Look look = Others.look(state.id);
+        Self.Look look = Self.look(state.id);
         if (look == null || !look.headphones() || state.isInvisible) return;
         pose.pushPose();
         getParentModel().head.translateAndRotate(pose);

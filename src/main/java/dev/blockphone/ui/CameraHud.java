@@ -2,7 +2,6 @@ package dev.blockphone.ui;
 
 import dev.blockphone.BlockPhone;
 import dev.blockphone.Phone;
-import dev.blockphone.net.Social;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -13,13 +12,6 @@ public final class CameraHud {
 
     public static void render(GuiGraphics graphics, DeltaTracker delta) {
         Minecraft mc = Minecraft.getInstance();
-        // Calls are always announced, so you know when your microphone is live.
-        String call = Social.banner();
-        if (call != null && mc.screen == null) {
-            int wide = mc.font.width(call) + 16;
-            graphics.fill(graphics.guiWidth() / 2 - wide / 2, 20, graphics.guiWidth() / 2 + wide / 2, 36, 0xE0101014);
-            graphics.drawCenteredString(mc.font, call, graphics.guiWidth() / 2, 24, 0xFF7CF08A);
-        }
         if (Phone.stage() != Phone.Stage.CAMERA || mc.screen != null) return;
         int w = graphics.guiWidth();
         int h = graphics.guiHeight();
