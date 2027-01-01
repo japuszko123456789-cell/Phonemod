@@ -1,12 +1,12 @@
 package dev.blockphone.test;
 
 import de.keksuccino.rinku.Rinku;
+import com.mojang.blaze3d.platform.InputConstants;
+import dev.blockphone.BlockPhone;
+import dev.blockphone.Flashlight;
 import dev.blockphone.Phone;
 import dev.blockphone.Shutter;
-import dev.blockphone.app.Apps;
-import dev.blockphone.ui.BrowserScreen;
-import dev.blockphone.ui.CameraScreen;
-import dev.blockphone.ui.RadialScreen;
+import dev.blockphone.ui.PhoneScreen;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
@@ -38,74 +38,84 @@ public class PhoneTest implements FabricClientGameTest {
         try (TestSingleplayerContext world = context.worldBuilder().create()) {
             world.getClientWorld().waitForChunksRender();
 
-            menu(context);
-            shot(context, "01-menu-get-phone");
-            choose(context, "Get phone");
-            check(context.computeOnClient(mc -> Phone.holding()) == Phone.Holding.OFF_HAND, "no phone after Get phone");
-            wait(context, 100);
-            shot(context, "02-browser-in-hand");
-
-            menu(context);
-            shot(context, "03-menu-actions");
-            choose(context, "Other hand");
-            check(context.computeOnClient(mc -> Phone.holding()) == Phone.Holding.MAIN_HAND, "hand did not switch");
-            menu(context);
-            choose(context, "Turn upright");
-            wait(context, 40);
-            shot(context, "04-upright-main-hand");
-
-            menu(context);
-            choose(context, "Browser controls");
-            shot(context, "05-browser-controls");
-            choose(context, "Scroll down");
-            context.setScreen(() -> null);
-
-            context.getInput().pressKey(o -> o.keyUse);
+            context.getInput().pressKey(o -> o.keySwapOffhand);
             context.waitTicks(5);
-            check(context.computeOnClient(mc -> mc.screen instanceof BrowserScreen), "browser did not open");
-            wait(context, 40);
-            shot(context, "06-browser-fullscreen");
-            context.setScreen(() -> null);
-
-            menu(context);
-            choose(context, "Headphones on");
-            menu(context);
-            choose(context, "Apps");
-            choose(context, "Camera");
-            check(context.computeOnClient(mc -> Phone.app()) == Apps.CAMERA, "camera not selected");
-
-            menu(context);
-            choose(context, "Camera controls");
-            choose(context, "Take selfie");
-            wait(context, 40);
-            check(context.computeOnClient(mc -> Shutter.lastFile() != null && Files.exists(Shutter.lastFile())), "selfie not saved");
-            shot(context, "07-selfie-on-phone");
-
-            context.getInput().pressKey(o -> o.keyUse);
-            context.waitTicks(5);
-            check(context.computeOnClient(mc -> mc.screen instanceof CameraScreen), "camera did not open");
-            context.runOnClient(mc -> ((CameraScreen) mc.screen).flip());
+            shot(context, "01-reaching-for-pocket");
             wait(context, 20);
-            shot(context, "08-selfie-viewfinder");
-            context.setScreen(() -> null);
+            stage(context, Phone.Stage.LOCKED);
+            shot(context, "02-lock-screen");
 
-            menu(context);
-            choose(context, "Put away");
-            check(context.computeOnClient(mc -> Phone.holding()) == Phone.Holding.AWAY, "phone not put away");
+            context.getInput().pressKey(o -> o.keyAttack);
+            wait(context, 30);
+            stage(context, Phone.Stage.UNLOCKED);
+            check(context.computeOnClient(mc -> mc.screen instanceof PhoneScreen), "did not zoom in");
+            shot(context, "03-home-screen");
+
+            open(context, PhoneScreen.App.BROWSER);
+            wait(context, 80);
+            context.runOnClient(mc -> ((PhoneScreen) mc.screen).go(
+                    "data:text/html,<body style='font-size:40px'><input autofocus style='font-size:40px;width:90%'></body>"));
+            wait(context, 60);
+            context.getInput().typeChars("hello from the phone");
+            wait(context, 20);
+            shot(context, "04-browser");
+            context.setScreen(() -> null);
+            wait(context, 5);
+            shot(context, "05-browser-in-hands");
+
+            context.getInput().pressKey(o -> o.keyAttack);
+            context.waitTicks(3);
+            open(context, PhoneScreen.App.HOME);
+            open(context, PhoneScreen.App.CAMERA);
+            stage(context, Phone.Stage.CAMERA);
+            wait(context, 10);
+            shot(context, "06-camera");
+            context.getInput().pressKey(BlockPhone.FLIP_CAMERA);
+            context.getInput().pressKey(InputConstants.getKey("key.keyboard.h"));
+            wait(context, 10);
+            check(context.computeOnClient(mc -> Phone.headphones()), "H did not turn headphones on");
+            shot(context, "07-selfie-with-headphones");
+            context.getInput().pressKey(o -> o.keyAttack);
+            wait(context, 30);
+            check(context.computeOnClient(mc -> Shutter.lastFile() != null && Files.exists(Shutter.lastFile())), "photo not saved");
+            context.getInput().pressKey(o -> o.keyUse);
+            wait(context, 5);
+            stage(context, Phone.Stage.UNLOCKED);
+
+            open(context, PhoneScreen.App.GALLERY);
+            wait(context, 10);
+            shot(context, "08-gallery");
+            open(context, PhoneScreen.App.SETTINGS);
+            wait(context, 5);
+            shot(context, "09-settings");
+            open(context, PhoneScreen.App.FLASHLIGHT);
+            context.runOnClient(mc -> Flashlight.toggle());
+            context.setScreen(() -> null);
+            context.runOnClient(mc -> {
+                mc.player.setXRot(60);
+            });
+            world.getServer().runCommand("time set midnight");
+            wait(context, 40);
+            shot(context, "10-flashlight-at-night");
+
+            context.getInput().pressKey(o -> o.keySwapOffhand);
+            wait(context, 30);
+            stage(context, Phone.Stage.AWAY);
+            shot(context, "11-away");
         }
         System.out.println("BLOCKPHONE TEST PASSED");
     }
 
-    private static void menu(ClientGameTestContext context) {
-        context.getInput().pressKey(o -> o.keySwapOffhand);
-        context.waitTicks(3);
-        check(context.computeOnClient(mc -> mc.screen instanceof RadialScreen), "F did not open the menu");
+    private static void stage(ClientGameTestContext context, Phone.Stage expected) {
+        Phone.Stage now = context.computeOnClient(mc -> Phone.stage());
+        check(now == expected, "expected " + expected + " but was " + now);
+        System.out.println("BLOCKPHONE reached " + expected);
     }
 
-    private static void choose(ClientGameTestContext context, String label) {
-        context.runOnClient(mc -> ((RadialScreen) mc.screen).choose(label));
+    private static void open(ClientGameTestContext context, PhoneScreen.App app) {
+        context.runOnClient(mc -> ((PhoneScreen) mc.screen).open(app));
         context.waitTicks(3);
-        System.out.println("BLOCKPHONE chose " + label);
+        System.out.println("BLOCKPHONE opened " + app);
     }
 
     private static void shot(ClientGameTestContext context, String name) {

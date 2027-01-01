@@ -1,7 +1,9 @@
 package dev.blockphone.mixin;
 
+import dev.blockphone.BlockPhone;
 import dev.blockphone.Phone;
-import dev.blockphone.ui.RadialScreen;
+import dev.blockphone.Shutter;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
 import net.minecraft.client.player.LocalPlayer;
@@ -20,35 +22,56 @@ public abstract class MinecraftMixin {
 
     @Inject(method = "handleKeybinds", at = @At("HEAD"))
     private void blockphone$keys(CallbackInfo info) {
-        // Sneak + F still swaps your real items.
-        if (player == null || player.isSpectator() || options.keyShift.isDown()) return;
-        boolean pressed = false;
-        while (options.keySwapOffhand.consumeClick()) pressed = true;
-        if (pressed) {
-            Minecraft mc = (Minecraft) (Object) this;
-            mc.setScreen(RadialScreen.main(mc));
+        if (player == null || player.isSpectator()) return;
+        Minecraft mc = (Minecraft) (Object) this;
+        while (BlockPhone.HEADPHONES.consumeClick()) Phone.toggleHeadphones(mc);
+        boolean flip = blockphone$pressed(BlockPhone.FLIP_CAMERA);
+        if (!Phone.out()) {
+            // Sneak + F still swaps your real items.
+            if (!options.keyShift.isDown() && blockphone$pressed(options.keySwapOffhand)) Phone.take(mc);
+            return;
         }
-        // Don't drop the real item hidden behind the phone.
-        if (Phone.holding() == Phone.Holding.MAIN_HAND) {
-            while (options.keyDrop.consumeClick()) { }
+        // Both hands are on the phone, so these keys belong to it.
+        boolean away = blockphone$pressed(options.keySwapOffhand);
+        boolean left = blockphone$pressed(options.keyAttack);
+        boolean right = blockphone$pressed(options.keyUse);
+        blockphone$pressed(options.keyDrop);
+        blockphone$pressed(options.keyInventory);
+        blockphone$pressed(options.keyPickItem);
+        for (KeyMapping slot : options.keyHotbarSlots) blockphone$pressed(slot);
+
+        if (Phone.stage() == Phone.Stage.CAMERA) {
+            if (away || right) Phone.closeCamera(mc);
+            else {
+                if (flip) Phone.flipCamera(mc);
+                if (left) Shutter.shoot();
+            }
+        } else if (away) {
+            Phone.putAway(mc);
+        } else if (left) {
+            if (Phone.stage() == Phone.Stage.LOCKED) Phone.unlock();
+            else Phone.zoom(mc);
         }
     }
 
+    private static boolean blockphone$pressed(KeyMapping key) {
+        boolean pressed = false;
+        while (key.consumeClick()) pressed = true;
+        return pressed;
+    }
+
     @Inject(method = "startUseItem", at = @At("HEAD"), cancellable = true)
-    private void blockphone$rightClick(CallbackInfo info) {
-        // Sneak + right click uses blocks and items as normal.
-        if (player == null || Phone.holding() == Phone.Holding.AWAY || player.isShiftKeyDown()) return;
-        info.cancel();
-        Phone.open((Minecraft) (Object) this);
+    private void blockphone$use(CallbackInfo info) {
+        if (Phone.out()) info.cancel();
     }
 
     @Inject(method = "startAttack", at = @At("HEAD"), cancellable = true)
     private void blockphone$attack(CallbackInfoReturnable<Boolean> info) {
-        if (Phone.holding() == Phone.Holding.MAIN_HAND) info.setReturnValue(false);
+        if (Phone.out()) info.setReturnValue(false);
     }
 
     @Inject(method = "continueAttack", at = @At("HEAD"), cancellable = true)
     private void blockphone$mine(boolean down, CallbackInfo info) {
-        if (Phone.holding() == Phone.Holding.MAIN_HAND) info.cancel();
+        if (Phone.out()) info.cancel();
     }
 }

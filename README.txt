@@ -1,21 +1,13 @@
-BLOCK PHONE - Fabric 1.21.11, client side
+BLOCK PHONE 2.0 - Fabric 1.21.11, client side
 
-Build it (Windows):
-  1. Install JDK 21 (adoptium.net, "Temurin 21").
-  2. Unzip this folder and double-click BUILD.bat. The first run takes a while.
-  3. Put build/libs/blockphone-fabric-1.21.11-1.1.0.jar (not the -sources one)
-     and Fabric API in your mods folder. Fabric Loader 0.18.3 or newer.
-  If the build fails, send Claude the file build-log.txt.
-  Mac/Linux: run "sh gradlew build".
+  F                 pull the phone out / put it away
+  Left click        unlock, then zoom in
+  Esc               zoom out (phone stays in your hands)
+  H                 headphones on/off (audio keeps playing when the phone is away)
+  Camera app        left click photo, R flip, wheel selfie distance, right click back
+  Sneak + F         normal item swap
 
-Controls:
-  F              circle menu (Get phone, then all phone actions)
-  Right-click    open the current app fullscreen
-  Esc            close
-  Sneak + F      normal item swap
-  Sneak + right-click   normal use
-Apps: Browser, Camera (photos are saved in the screenshots folder).
-
-The first game start downloads Chromium.
+Apps: Browser, Camera, Gallery, Torch, Settings.
+Needs Fabric Loader 0.18.3+ and Fabric API. The first start downloads Chromium.
 The browser is Rinku by Keksuccino (LGPL-2.1-or-later), a fork of MCEF by CinemaMod,
 included unmodified: https://github.com/Keksuccino/Rinku

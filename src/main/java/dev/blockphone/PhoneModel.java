@@ -2,53 +2,83 @@ package dev.blockphone;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.math.Axis;
-import dev.blockphone.app.PhoneApp;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import net.minecraft.world.entity.HumanoidArm;
 
-/** Draws the 3D phone in first person, with the current app on its screen. */
+/** The 3D phone you hold in both hands. */
 public final class PhoneModel {
     static final Identifier WHITE = Identifier.fromNamespaceAndPath("blockphone", "textures/white.png");
     private static final int FULL_BRIGHT = 0xF000F0;
+    public static final float WIDTH = 0.27f;
+    public static final float HEIGHT = 0.48f;
 
     private PhoneModel() {}
 
-    public static void submit(PoseStack pose, SubmitNodeCollector collector, int light, float equip, HumanoidArm arm) {
-        float side = arm == HumanoidArm.RIGHT ? 1 : -1;
-        boolean portrait = Phone.portrait();
-        float aspect = Phone.aspect();
-        // Screen size in blocks.
-        float w = portrait ? 0.41f * aspect : 0.46f;
-        float h = portrait ? 0.41f : w / aspect;
-
-        pose.pushPose();
-        pose.translate(side * 0.43f, (portrait ? -0.22f : -0.27f) - equip * 0.6f, -0.72f);
-        pose.mulPose(Axis.YP.rotationDegrees(side * -14));
-        pose.mulPose(Axis.XP.rotationDegrees(-6));
-
-        float x = w / 2 + 0.018f;
-        float y = h / 2 + 0.018f;
+    /** Draws the phone centred on the current position, facing you. */
+    public static void submit(PoseStack pose, SubmitNodeCollector collector, int light) {
+        float x = WIDTH / 2 + 0.014f;
+        float y = HEIGHT / 2 + 0.022f;
         collector.submitCustomGeometry(pose, RenderTypes.text(WHITE), (p, out) ->
-                box(p, out, light, 0xFF2C2C33, -x, -y, -0.028f, x, y, 0));
+                box(p, out, light, 0xFF2C2C33, -x, -y, -0.025f, x, y, 0));
 
-        PhoneApp.View view = Phone.app().view();
-        Identifier texture = view != null ? view.texture() : WHITE;
-        int color = view != null ? 0xFFFFFFFF : 0xFF224466;
-        float u0 = view != null ? view.u0() : 0, v0 = view != null ? view.v0() : 0;
-        float u1 = view != null ? view.u1() : 1, v1 = view != null ? view.v1() : 1;
+        boolean locked = Phone.stage() == Phone.Stage.LOCKED;
+        var page = Browser.get();
+        if (!locked && Browser.showing() && page != null && page.isTextureReady()) {
+            picture(pose, collector, page.getTextureIdentifier(), Browser.width(), Browser.height());
+            return;
+        }
+        Photos.Picture wall = Wallpapers.get(locked ? Settings.lockWallpaper() : Settings.homeWallpaper());
+        picture(pose, collector, wall.texture(), wall.width(), wall.height());
+        if (locked) {
+            text(pose, collector, Phone.time(), 0, 0.17f, 0.0030f);
+            text(pose, collector, "Day " + Phone.day(), 0, 0.125f, 0.0013f);
+            text(pose, collector, "Click to unlock", 0, -0.19f, 0.0012f);
+        } else {
+            text(pose, collector, Phone.time(), -0.085f, 0.22f, 0.0013f);
+            int[] colors = {0xFF3C7DD9, 0xFF444452, 0xFFE08A3C, 0xFFE6C534, 0xFF7A8290};
+            collector.submitCustomGeometry(pose, RenderTypes.text(WHITE), (p, out) -> {
+                for (int i = 0; i < colors.length; i++) {
+                    float left = -0.108f + i % 3 * 0.080f;
+                    float top = 0.13f - i / 3 * 0.085f;
+                    flat(p, out, colors[i], left, top - 0.056f, left + 0.056f, top, 0.004f);
+                }
+            });
+        }
+    }
+
+    /** Fills the screen with a texture, cropping the edges that do not fit. */
+    private static void picture(PoseStack pose, SubmitNodeCollector collector, Identifier texture, int w, int h) {
+        float have = w / (float) Math.max(1, h);
+        float want = WIDTH / HEIGHT;
+        float u = Math.min(1, want / have) / 2;
+        float v = Math.min(1, have / want) / 2;
         collector.submitCustomGeometry(pose, RenderTypes.text(texture), (p, out) -> {
-            vertex(p, out, FULL_BRIGHT, color, -w / 2, h / 2, 0.002f, u0, v0);
-            vertex(p, out, FULL_BRIGHT, color, -w / 2, -h / 2, 0.002f, u0, v1);
-            vertex(p, out, FULL_BRIGHT, color, w / 2, -h / 2, 0.002f, u1, v1);
-            vertex(p, out, FULL_BRIGHT, color, w / 2, h / 2, 0.002f, u1, v0);
+            vertex(p, out, FULL_BRIGHT, 0xFFFFFFFF, -WIDTH / 2, HEIGHT / 2, 0.002f, 0.5f - u, 0.5f - v);
+            vertex(p, out, FULL_BRIGHT, 0xFFFFFFFF, -WIDTH / 2, -HEIGHT / 2, 0.002f, 0.5f - u, 0.5f + v);
+            vertex(p, out, FULL_BRIGHT, 0xFFFFFFFF, WIDTH / 2, -HEIGHT / 2, 0.002f, 0.5f + u, 0.5f + v);
+            vertex(p, out, FULL_BRIGHT, 0xFFFFFFFF, WIDTH / 2, HEIGHT / 2, 0.002f, 0.5f + u, 0.5f - v);
         });
+    }
+
+    private static void text(PoseStack pose, SubmitNodeCollector collector, String text, float x, float y, float size) {
+        Font font = Minecraft.getInstance().font;
+        pose.pushPose();
+        pose.translate(x, y, 0.006f);
+        pose.scale(size, -size, size);
+        collector.submitText(pose, -font.width(text) / 2f, 0, Component.literal(text).getVisualOrderText(), true,
+                Font.DisplayMode.NORMAL, FULL_BRIGHT, 0xFFFFFFFF, 0, 0);
         pose.popPose();
     }
 
-    /** A solid box, each side a slightly different shade. Drawn from both sides of every face. */
+    private static void flat(PoseStack.Pose p, VertexConsumer out, int color, float x0, float y0, float x1, float y1, float z) {
+        quad(p, out, FULL_BRIGHT, color, x0, y1, z, x0, y0, z, x1, y0, z, x1, y1, z);
+    }
+
+    /** A solid box, each side a slightly different shade. */
     static void box(PoseStack.Pose p, VertexConsumer out, int light, int color,
                     float x0, float y0, float z0, float x1, float y1, float z1) {
         int dark = shade(color, 0.7f);
@@ -68,6 +98,7 @@ public final class PhoneModel {
         return 0xFF000000 | r << 16 | g << 8 | b;
     }
 
+    /** Corners go top-left, bottom-left, bottom-right, top-right. Drawn from both sides. */
     private static void quad(PoseStack.Pose pose, VertexConsumer out, int light, int color,
                              float ax, float ay, float az, float bx, float by, float bz,
                              float cx, float cy, float cz, float dx, float dy, float dz) {
