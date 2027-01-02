@@ -191,6 +191,9 @@ public class PhoneTest implements FabricClientGameTest {
             world.getServer().runCommand("time set 1000");
             wait(context, 10);
             context.runOnClient(mc -> Alarms.save(java.util.List.of(new Alarms.Alarm(7 * 60 + 5, true))));
+            wait(context, 10);
+            // Test worlds keep the clock still, so move it past the alarm by hand.
+            world.getServer().runCommand("time set 1100");
             for (int i = 0; i < 300 && context.computeOnClient(mc -> Alarms.ringing()) == null; i++) wait(context, 1);
             check(context.computeOnClient(mc -> Alarms.ringing()) != null, "alarm did not ring");
             shot(context, "22-alarm-ringing");
