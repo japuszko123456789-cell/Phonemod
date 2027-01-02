@@ -1,5 +1,6 @@
 package dev.blockphone.mixin;
 
+import dev.blockphone.Phone;
 import dev.blockphone.Self;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.player.PlayerModel;
@@ -17,11 +18,20 @@ public abstract class PlayerModelMixin {
         Self.Look look = Self.look(state.id);
         if (look == null || !look.holding()) return;
         HumanoidModel<?> model = (HumanoidModel<?>) (Object) this;
+        if (look.oneHand()) {
+            var arm = look.leftHand() ? model.leftArm : model.rightArm;
+            arm.xRot = -1.15f;
+            arm.yRot = look.leftHand() ? 0.15f : -0.15f;
+            arm.zRot = 0;
+            return;
+        }
+        // The hands close in on the sides of the phone, which is wider when turned.
+        float in = Phone.sideways() ? 0.28f : 0.38f;
         model.rightArm.xRot = -1.32f;
-        model.rightArm.yRot = -0.45f;
+        model.rightArm.yRot = -in;
         model.rightArm.zRot = 0;
         model.leftArm.xRot = -1.32f;
-        model.leftArm.yRot = 0.45f;
+        model.leftArm.yRot = in;
         model.leftArm.zRot = 0;
     }
 }

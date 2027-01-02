@@ -1,5 +1,7 @@
 {
   "key.category.blockphone.phone": "Block Phone",
   "key.blockphone.headphones": "Headphones on/off",
-  "key.blockphone.flip": "Flip phone camera"
+  "key.blockphone.flip": "Flip phone camera",
+  "key.blockphone.offhand": "Phone to off hand",
+  "key.blockphone.zoom": "Zoom into phone (off hand)"
 }

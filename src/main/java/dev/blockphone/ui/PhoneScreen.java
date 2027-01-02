@@ -149,6 +149,8 @@ public class PhoneScreen extends Screen {
 
     public void open(App next) {
         leaveApp();
+        // Closing an app closes its page, so nothing carries on playing.
+        if (next != app && (app == App.BROWSER || app == App.YOUTUBE)) Browser.stop();
         if (next == App.CAMERA) {
             app = App.HOME;
             Browser.setShowing(false);
@@ -329,6 +331,17 @@ public class PhoneScreen extends Screen {
         g.fill(x + w, y, x + w + 1, y + h, 0xFFFFFFFF);
     }
 
+    /** Beside the phone, to carry it in one hand. */
+    private int[] handsButton() {
+        int w = Math.max(14, Math.min(54, px - 10));
+        return new int[]{px - w - 7, py + ph - 20, w, 18};
+    }
+
+    private void toOffhand() {
+        Phone.switchHands(minecraft);
+        onClose();
+    }
+
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         // Grow from the size of the phone in your hands.
@@ -395,6 +408,9 @@ public class PhoneScreen extends Screen {
             g.fill(x + 18, y + 7, x + 78, y + 11, 0xFF55525E);
             g.fill(x + 18, y + 7, x + 18 + Settings.volume() * 6, y + 11, 0xFF6EA8FF);
         }
+        int[] hands = handsButton();
+        tap(g, hands[0], hands[1], hands[2], hands[3], hands[2] < 40 ? "G" : "Off hand", GREY, this::toOffhand);
+
         if (Alarms.ringing() != null) {
             int x = px + pw / 2 - 70, y = py + ph / 2 - 30;
             taps.add(new Tap(px, py, pw, ph, () -> {}));
@@ -970,6 +986,10 @@ public class PhoneScreen extends Screen {
         if (app == App.CALCULATOR) {
             if (event.key() == GLFW.GLFW_KEY_ENTER || event.key() == GLFW.GLFW_KEY_KP_ENTER) CALC.press('=');
             if (event.key() == GLFW.GLFW_KEY_BACKSPACE) CALC.press('<');
+        }
+        if (BlockPhone.OFFHAND.matches(event)) {
+            toOffhand();
+            return true;
         }
         if (minecraft.options.keySwapOffhand.matches(event)) {
             if (Alarms.ringing() != null) {

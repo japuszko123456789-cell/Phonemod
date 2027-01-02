@@ -102,8 +102,9 @@ public final class PhoneModel {
     }
 
     /** Arms come up from below, palms behind the phone. The right one reaches round to tap the screen. */
-    public static void hands(PoseStack pose, SubmitNodeCollector collector, int light, Identifier skin, float tap) {
+    public static void hands(PoseStack pose, SubmitNodeCollector collector, int light, Identifier skin, float tap, int only) {
         for (int side = -1; side <= 1; side += 2) {
+            if (only != 0 && side != only) continue;
             boolean right = side > 0;
             float reach = right ? tap : 0;
             pose.pushPose();

@@ -4,6 +4,7 @@ import de.keksuccino.rinku.Rinku;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.blockphone.Alarms;
 import dev.blockphone.BlockPhone;
+import dev.blockphone.Browser;
 import dev.blockphone.Installs;
 import dev.blockphone.Flashlight;
 import dev.blockphone.Phone;
@@ -187,6 +188,42 @@ public class PhoneTest implements FabricClientGameTest {
                 Phone.turn();
             });
 
+            // One hand: the page stays up, Space swipes it and you do not jump.
+            context.runOnClient(mc -> {
+                mc.player.setXRot(0);
+                Phone.zoom(mc);
+            });
+            context.waitTicks(3);
+            open(context, PhoneScreen.App.BROWSER);
+            wait(context, 20);
+            context.runOnClient(mc -> ((PhoneScreen) mc.screen).go("data:text/html,<body style='margin:0;height:600vh'>"
+                    + "<script>onscroll=()=>location.hash='swiped'</script></body>"));
+            wait(context, 60);
+            context.getInput().pressKey(BlockPhone.OFFHAND);
+            wait(context, 20);
+            check(context.computeOnClient(mc -> Phone.offhand() && mc.screen == null), "did not move to the off hand");
+            shot(context, "23-off-hand");
+            double height = context.computeOnClient(mc -> mc.player.getY());
+            context.getInput().pressKey(o -> o.keyJump);
+            context.waitTicks(3);
+            check(context.computeOnClient(mc -> mc.player.getY()) <= height + 0.01, "jumped instead of swiping");
+            wait(context, 20);
+            check(context.computeOnClient(mc -> Browser.get().getURL().endsWith("swiped")), "the page did not move");
+            context.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+            wait(context, 10);
+            shot(context, "24-off-hand-third-person");
+            context.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
+            context.getInput().pressKey(BlockPhone.ZOOM);
+            context.waitTicks(3);
+            check(context.computeOnClient(mc -> mc.screen instanceof PhoneScreen), "could not zoom from one hand");
+            // Closing the app closes its page.
+            context.getInput().pressKey(256); // Esc
+            wait(context, 20);
+            check(context.computeOnClient(mc -> Browser.get().getURL().equals("about:blank")), "the page is still open");
+            context.getInput().pressKey(BlockPhone.OFFHAND);
+            context.waitTicks(3);
+            check(context.computeOnClient(mc -> !Phone.offhand()), "did not go back to both hands");
+
             // The alarm rings when the Minecraft clock passes it (07:05 is tick 1083).
             world.getServer().runCommand("time set 1000");
             wait(context, 10);
@@ -203,7 +240,7 @@ public class PhoneTest implements FabricClientGameTest {
             context.runOnClient(mc -> Phone.powerOff(mc));
             wait(context, 30);
             stage(context, Phone.Stage.AWAY);
-            shot(context, "24-away");
+            shot(context, "26-away");
         }
         System.out.println("BLOCKPHONE TEST PASSED");
     }

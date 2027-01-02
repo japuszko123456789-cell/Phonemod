@@ -1,5 +1,6 @@
 package dev.blockphone.mixin;
 
+import dev.blockphone.Phone;
 import dev.blockphone.ui.PhoneScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.ClientInput;
@@ -19,6 +20,10 @@ public abstract class KeyboardInputMixin extends ClientInput {
         if (Minecraft.getInstance().screen instanceof PhoneScreen) {
             keyPresses = Input.EMPTY;
             moveVector = Vec2.ZERO;
+        } else if (Phone.swiping() && keyPresses.jump() && !keyPresses.shift()) {
+            // The press is a swipe on the phone, not a jump.
+            keyPresses = new Input(keyPresses.forward(), keyPresses.backward(), keyPresses.left(), keyPresses.right(),
+                    false, false, keyPresses.sprint());
         }
     }
 }

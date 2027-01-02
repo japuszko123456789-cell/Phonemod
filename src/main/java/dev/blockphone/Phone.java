@@ -23,6 +23,8 @@ public final class Phone {
     private static boolean headphones;
     private static boolean selfie;
     private static boolean sideways;
+    /** Held in one hand, so the other is free for the game. */
+    private static boolean offhand;
     private static int soundWait;
 
     private Phone() {}
@@ -32,6 +34,24 @@ public final class Phone {
     public static boolean headphones() { return headphones; }
     public static boolean selfie() { return selfie; }
     public static boolean sideways() { return sideways; }
+    public static boolean offhand() { return offhand; }
+    /** True when the phone takes both hands, so you cannot do anything else. */
+    public static boolean busy() { return out() && !offhand; }
+    /** In one hand with a web page up, the jump key swipes the page. */
+    public static boolean swiping() { return out() && offhand && Browser.showing(); }
+
+    public static void switchHands(Minecraft mc) {
+        if (!out() || stage == Stage.CAMERA) return;
+        offhand = !offhand;
+        unlocking = 0;
+        stage = Stage.UNLOCKED;
+        slot = mc.player.getInventory().getSelectedSlot();
+        String zoom = BlockPhone.ZOOM.getTranslatedKeyMessage().getString();
+        String hands = BlockPhone.OFFHAND.getTranslatedKeyMessage().getString();
+        String jump = mc.options.keyJump.getTranslatedKeyMessage().getString();
+        message(mc, offhand ? "[" + jump + "] Swipe   [" + zoom + "] Zoom in   [" + hands + "] Both hands" : "Both hands");
+        click(1.3f);
+    }
     public static void turn() { sideways = !sideways; }
 
     /** The long button on the side. */
@@ -61,6 +81,7 @@ public final class Phone {
     public static void take(Minecraft mc) {
         stage = Stage.LOCKED;
         slot = mc.player.getInventory().getSelectedSlot();
+        offhand = false;
         Browser.ensure(mc);
     }
 
@@ -91,6 +112,7 @@ public final class Phone {
 
     public static void openCamera(Minecraft mc) {
         stage = Stage.CAMERA;
+        offhand = false;
         selfie = false;
         mc.setScreen(null);
         mc.options.setCameraType(CameraType.FIRST_PERSON);
@@ -114,7 +136,7 @@ public final class Phone {
 
     /** Keeps your hotbar still while both hands hold the phone. In the camera, the wheel zooms instead. */
     static void startTick(Minecraft mc) {
-        if (mc.player == null || !out()) return;
+        if (mc.player == null || !busy()) return;
         int now = mc.player.getInventory().getSelectedSlot();
         if (now == slot) return;
         if (stage == Stage.CAMERA) {
@@ -138,6 +160,10 @@ public final class Phone {
             if (unlocking == 0 && mc.screen == null) zoom(mc);
         }
         if (out()) Browser.ensure(mc);
+        // Out of the zoomed view, the page takes the shape of the phone in your hand.
+        if (out() && mc.screen == null && Browser.showing()) {
+            Browser.resize(sideways ? 960 : 540, sideways ? 540 : 960);
+        }
         if (++soundWait >= 20) {
             soundWait = 0;
             Browser.applyVolume();
@@ -171,6 +197,7 @@ public final class Phone {
         headphones = false;
         selfie = false;
         sideways = false;
+        offhand = false;
         Alarms.stop();
         Flashlight.off();
         Browser.stop();

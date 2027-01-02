@@ -18,8 +18,13 @@ public class BlockPhone implements ClientModInitializer {
     public static final KeyMapping HEADPHONES = new KeyMapping("key.blockphone.headphones", GLFW.GLFW_KEY_H, CATEGORY);
     public static final KeyMapping FLIP_CAMERA = new KeyMapping("key.blockphone.flip", GLFW.GLFW_KEY_R, CATEGORY);
 
+    public static final KeyMapping OFFHAND = new KeyMapping("key.blockphone.offhand", GLFW.GLFW_KEY_G, CATEGORY);
+    public static final KeyMapping ZOOM = new KeyMapping("key.blockphone.zoom", GLFW.GLFW_KEY_V, CATEGORY);
+
     @Override
     public void onInitializeClient() {
+        KeyBindingHelper.registerKeyBinding(OFFHAND);
+        KeyBindingHelper.registerKeyBinding(ZOOM);
         KeyBindingHelper.registerKeyBinding(HEADPHONES);
         KeyBindingHelper.registerKeyBinding(FLIP_CAMERA);
         Settings.load();

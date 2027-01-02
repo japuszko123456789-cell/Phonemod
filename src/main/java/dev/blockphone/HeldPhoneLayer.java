@@ -2,6 +2,7 @@ package dev.blockphone;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
 import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
@@ -22,12 +23,24 @@ public class HeldPhoneLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
         Self.Look look = Self.look(state.id);
         if (look == null || !look.holding() || state.isInvisible) return;
         pose.pushPose();
-        getParentModel().body.translateAndRotate(pose);
+        if (look.oneHand()) {
+            // Fixed to the end of the arm, then turned back upright.
+            var arm = look.leftHand() ? getParentModel().leftArm : getParentModel().rightArm;
+            arm.translateAndRotate(pose);
+            pose.translate((look.leftHand() ? 1 : -1) / 16f, 10 / 16f, 0);
+            pose.mulPose(Axis.XP.rotation(-arm.xRot));
+            pose.mulPose(Axis.YP.rotation(-arm.yRot));
+            pose.translate(0, -0.12f, -0.03f);
+        } else {
+            getParentModel().body.translateAndRotate(pose);
+            pose.translate(0, 0.25f, -0.535f);
+        }
 
         // Body space: up is negative y, forwards is negative z. The screen faces the holder.
         boolean wide = Phone.sideways();
         float halfW = wide ? 0.21f : 0.12f, halfH = wide ? 0.12f : 0.21f;
-        float mid = 0.23f, front = -0.545f, back = -0.59f;
+        // Measured from the middle of the phone.
+        float mid = 0, front = 0.022f, back = -0.022f;
         float left = -halfW, right = halfW, top = mid - halfH, bottom = mid + halfH;
         // The camera block is in the top corner, as on a real phone.
         float lensX = left + 0.02f, lensY = top + 0.02f;
@@ -40,7 +53,7 @@ public class HeldPhoneLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
             box(p, out, light, 0xFF9A9AA4, left, bottom - 0.008f, back - 0.002f, right, bottom, back);
             // Screen
             box(p, out, 0xF000F0, look.locked() ? 0xFF33508C : 0xFF3F76E4,
-                    left + 0.012f, top + 0.016f, front, right - 0.012f, bottom - 0.016f, front + 0.003f);
+                    left + 0.012f, top + 0.016f, front - 0.004f, right - 0.012f, bottom - 0.016f, front + 0.001f);
             // Camera block with three lenses and the torch at its bottom
             box(p, out, light, 0xFF1A1B22, lensX, lensY, back - 0.018f, lensX + 0.075f, lensY + 0.145f, back);
             for (int i = 0; i < 3; i++) {
@@ -51,9 +64,6 @@ public class HeldPhoneLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
             }
             box(p, out, Flashlight.on() ? 0xF000F0 : light, Flashlight.on() ? 0xFFFFF6C8 : 0xFFD8C878,
                     flashX - 0.012f, flashY - 0.008f, back - 0.022f, flashX + 0.012f, flashY + 0.010f, back - 0.018f);
-            // A little grass block as the maker's mark
-            box(p, out, light, 0xFF5CB350, -0.028f, mid + 0.02f, back - 0.003f, 0.028f, mid + 0.036f, back);
-            box(p, out, light, 0xFF8A5A32, -0.028f, mid + 0.036f, back - 0.003f, 0.028f, mid + 0.076f, back);
             // Volume and power buttons
             if (wide) {
                 box(p, out, light, 0xFFB9BEC9, left + 0.07f, top - 0.012f, back + 0.012f, left + 0.17f, top, front - 0.012f);
@@ -66,7 +76,7 @@ public class HeldPhoneLayer extends RenderLayer<AvatarRenderState, PlayerModel> 
 
         // A faint blue glow from the screen towards your face
         collector.submitCustomGeometry(pose, RenderTypes.lightning(), (p, out) ->
-                PhoneModel.halo(p, out, left, top, right, bottom, front + 0.006f, 0.09f, 40));
+                PhoneModel.halo(p, out, left, top, right, bottom, front, 0.035f, 30));
 
         if (Flashlight.on()) {
             float yaw = yRot * Mth.DEG_TO_RAD, pitch = xRot * Mth.DEG_TO_RAD;

@@ -102,13 +102,24 @@ public final class Browser {
     }
 
     /** Closes the page, so nothing keeps playing, but remembers where you were. */
-    static void stop() {
+    public static void stop() {
         showing = false;
         if (browser == null || mode.isEmpty()) return;
         remember();
         mode = "";
         js("document.querySelectorAll('video,audio').forEach(e=>e.pause())");
         browser.loadURL("about:blank");
+    }
+
+    /** Moves the page on by one screen, which is the next video on sites like TikTok and Shorts. */
+    public static void swipe() {
+        js("(()=>{const h=innerHeight;let e=document.elementFromPoint(innerWidth/2,h/2);"
+                + "while(e&&!(e.scrollHeight>e.clientHeight+20&&/(auto|scroll)/.test(getComputedStyle(e).overflowY)))e=e.parentElement;"
+                + "const t=e||document.scrollingElement,was=t.scrollTop;"
+                + "t.scrollBy({top:e?t.clientHeight:h,behavior:'instant'});"
+                // Pages that do not scroll usually move on with the down arrow.
+                + "if(t.scrollTop===was)(document.activeElement||document.body).dispatchEvent(new KeyboardEvent('keydown',"
+                + "{key:'ArrowDown',code:'ArrowDown',keyCode:40,which:40,bubbles:true}));})()");
     }
 
     /** The phone's volume, from 0 to 10. Sites like to reset it, so this is repeated. */

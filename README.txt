@@ -1,7 +1,10 @@
-BLOCK PHONE 3.2 - Fabric 1.21.11, client side
+BLOCK PHONE 3.3 - Fabric 1.21.11, client side
 
   F             take the phone out / put it away (also stops a ringing alarm)
   Left click    unlock, then zoom in
+  G             move the phone to your off hand, and back
+  V             zoom in while it is in your off hand
+  Space         in your off hand, swipes the web page (sneak + Space jumps)
   Esc           back to the home screen, then out of the phone
   H             headphones (audio keeps playing when the phone is away)
   Phone edges   click a side to turn the phone

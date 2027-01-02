@@ -2,6 +2,7 @@ package dev.blockphone.mixin;
 
 import dev.blockphone.Alarms;
 import dev.blockphone.BlockPhone;
+import dev.blockphone.Browser;
 import dev.blockphone.Phone;
 import dev.blockphone.Shutter;
 import net.minecraft.client.KeyMapping;
@@ -33,8 +34,20 @@ public abstract class MinecraftMixin {
             if (!options.keyShift.isDown() && blockphone$pressed(options.keySwapOffhand)) Phone.take(mc);
             return;
         }
-        // Both hands are on the phone, so these keys belong to it.
         boolean away = blockphone$pressed(options.keySwapOffhand);
+        boolean hands = blockphone$pressed(BlockPhone.OFFHAND);
+        boolean zoom = blockphone$pressed(BlockPhone.ZOOM);
+        int swipes = 0;
+        while (options.keyJump.consumeClick()) swipes++;
+        if (hands) Phone.switchHands(mc);
+        if (Phone.offhand()) {
+            // The phone is in one hand: every other key still works the game.
+            if (away) Phone.putAway(mc);
+            else if (zoom) Phone.zoom(mc);
+            if (swipes > 0 && Phone.swiping() && !options.keyShift.isDown()) Browser.swipe();
+            return;
+        }
+        // Both hands are on the phone, so these keys belong to it.
         boolean left = blockphone$pressed(options.keyAttack);
         boolean right = blockphone$pressed(options.keyUse);
         blockphone$pressed(options.keyDrop);
@@ -64,16 +77,16 @@ public abstract class MinecraftMixin {
 
     @Inject(method = "startUseItem", at = @At("HEAD"), cancellable = true)
     private void blockphone$use(CallbackInfo info) {
-        if (Phone.out()) info.cancel();
+        if (Phone.busy()) info.cancel();
     }
 
     @Inject(method = "startAttack", at = @At("HEAD"), cancellable = true)
     private void blockphone$attack(CallbackInfoReturnable<Boolean> info) {
-        if (Phone.out()) info.setReturnValue(false);
+        if (Phone.busy()) info.setReturnValue(false);
     }
 
     @Inject(method = "continueAttack", at = @At("HEAD"), cancellable = true)
     private void blockphone$mine(boolean down, CallbackInfo info) {
-        if (Phone.out()) info.cancel();
+        if (Phone.busy()) info.cancel();
     }
 }
