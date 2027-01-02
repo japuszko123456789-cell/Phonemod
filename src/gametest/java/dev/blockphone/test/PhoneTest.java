@@ -197,7 +197,7 @@ public class PhoneTest implements FabricClientGameTest {
             open(context, PhoneScreen.App.BROWSER);
             wait(context, 20);
             context.runOnClient(mc -> ((PhoneScreen) mc.screen).go("data:text/html,<body style='margin:0;height:600vh'>"
-                    + "<script>onscroll=()=>location.hash='swiped'</script></body>"));
+                    + "<script>onscroll=()=>location.href='about:blank?swiped'</script></body>"));
             wait(context, 60);
             // While a web page is up, letters go to the page, so the button beside the phone is used.
             context.runOnClient(mc -> ((PhoneScreen) mc.screen).toOffhand());
