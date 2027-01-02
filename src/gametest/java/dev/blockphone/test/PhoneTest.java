@@ -225,6 +225,21 @@ public class PhoneTest implements FabricClientGameTest {
             context.waitTicks(3);
             check(context.computeOnClient(mc -> !Phone.offhand()), "did not go back to both hands");
 
+            context.runOnClient(mc -> Phone.zoom(mc));
+            context.waitTicks(3);
+            open(context, PhoneScreen.App.TORCH);
+            context.runOnClient(mc -> {
+                if (Flashlight.on()) Flashlight.toggle();
+                ((PhoneScreen) mc.screen).torchPressed();
+            });
+            wait(context, 20);
+            check(context.computeOnClient(mc -> Flashlight.on() && Phone.offhand() && mc.screen == null),
+                    "the torch did not move the phone to the off hand");
+            shot(context, "27-torch-in-off-hand");
+            context.runOnClient(mc -> Flashlight.toggle());
+            context.getInput().pressKey(BlockPhone.OFFHAND);
+            context.waitTicks(3);
+
             // The alarm rings when the Minecraft clock passes it (07:05 is tick 1083).
             world.getServer().runCommand("time set 1000");
             wait(context, 10);

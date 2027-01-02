@@ -331,6 +331,12 @@ public class PhoneScreen extends Screen {
         g.fill(x + w, y, x + w + 1, y + h, 0xFFFFFFFF);
     }
 
+    /** Switching the torch on moves the phone to your off hand, so you can use the other. */
+    public void torchPressed() {
+        Flashlight.toggle();
+        if (Flashlight.on() && !Phone.offhand()) toOffhand();
+    }
+
     /** Beside the phone, to carry it in one hand. */
     private int[] handsButton() {
         int w = Math.max(14, Math.min(54, px - 10));
@@ -618,7 +624,7 @@ public class PhoneScreen extends Screen {
         int size = Math.min(64, ch - 70);
         g.blit(RenderPipelines.GUI_TEXTURED, App.TORCH.texture(), mid - size / 2, cy + 22, 0, 0, size, size, 24, 24, 24, 24);
         tap(g, mid - 40, cy + 30 + size, 80, 22, Flashlight.on() ? "Turn off" : "Turn on",
-                Flashlight.on() ? 0xFFB8860B : GREY, Flashlight::toggle);
+                Flashlight.on() ? 0xFFB8860B : GREY, this::torchPressed);
     }
 
     private void settings(GuiGraphics g) {
