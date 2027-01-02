@@ -17,10 +17,10 @@ public abstract class PlayerModelMixin {
         Self.Look look = Self.look(state.id);
         if (look == null || !look.holding()) return;
         HumanoidModel<?> model = (HumanoidModel<?>) (Object) this;
-        model.rightArm.xRot = -1.0f;
+        model.rightArm.xRot = -1.32f;
         model.rightArm.yRot = -0.45f;
         model.rightArm.zRot = 0;
-        model.leftArm.xRot = -1.0f;
+        model.leftArm.xRot = -1.32f;
         model.leftArm.yRot = 0.45f;
         model.leftArm.zRot = 0;
     }

@@ -28,6 +28,11 @@ public abstract class ItemInHandRendererMixin {
                                  float swing, ItemStack stack, float equip, PoseStack pose,
                                  SubmitNodeCollector collector, int light, CallbackInfo info) {
         blockphone$lowered = false;
+        // Nothing of yours is in front of the camera.
+        if (Phone.stage() == Phone.Stage.CAMERA) {
+            info.cancel();
+            return;
+        }
         float drawn = Phone.drawn(partialTick);
         if (drawn <= 0 || player.isScoping()) return;
         if (drawn < POCKET) {

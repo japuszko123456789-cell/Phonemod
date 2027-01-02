@@ -22,6 +22,8 @@ public final class Phone {
     private static int slot;
     private static boolean headphones;
     private static boolean selfie;
+    private static boolean sideways;
+    private static int soundWait;
 
     private Phone() {}
 
@@ -29,6 +31,22 @@ public final class Phone {
     public static boolean out() { return stage != Stage.AWAY; }
     public static boolean headphones() { return headphones; }
     public static boolean selfie() { return selfie; }
+    public static boolean sideways() { return sideways; }
+    public static void turn() { sideways = !sideways; }
+
+    /** The long button on the side. */
+    public static void volume(int step) {
+        Settings.setVolume(Settings.volume() + step);
+        Browser.applyVolume();
+        click(1.0f + Settings.volume() / 10f);
+    }
+
+    /** The short button: everything stops and the phone goes back in your pocket. */
+    public static void powerOff(Minecraft mc) {
+        headphones = false;
+        putAway(mc);
+        click(0.8f);
+    }
 
     /** 0 is in the pocket, 1 is fully in your hands. */
     public static float drawn(float partialTick) {
@@ -44,14 +62,13 @@ public final class Phone {
         stage = Stage.LOCKED;
         slot = mc.player.getInventory().getSelectedSlot();
         Browser.ensure(mc);
-        Browser.media(true);
     }
 
     public static void putAway(Minecraft mc) {
         if (stage == Stage.CAMERA) leaveCamera(mc);
         stage = Stage.AWAY;
         unlocking = 0;
-        if (!headphones) Browser.media(false);
+        if (!headphones) Browser.stop();
     }
 
     public static void unlock() {
@@ -67,8 +84,7 @@ public final class Phone {
 
     public static void toggleHeadphones(Minecraft mc) {
         headphones = !headphones;
-        if (headphones) Browser.media(true);
-        else if (!out()) Browser.media(false);
+        if (!headphones && !out()) Browser.stop();
         message(mc, headphones ? "Headphones on" : "Headphones off");
         click(headphones ? 1.4f : 1.0f);
     }
@@ -109,7 +125,9 @@ public final class Phone {
     }
 
     static void tick(Minecraft mc) {
+        Alarms.tick(mc);
         if (mc.player == null) return;
+        Installs.tick(mc);
         if (out() && !mc.player.isAlive()) putAway(mc);
         previousDraw = draw;
         if (out() && draw < DRAW) draw++;
@@ -120,6 +138,10 @@ public final class Phone {
             if (unlocking == 0 && mc.screen == null) zoom(mc);
         }
         if (out()) Browser.ensure(mc);
+        if (++soundWait >= 20) {
+            soundWait = 0;
+            Browser.applyVolume();
+        }
     }
 
     public static void click(float pitch) {
@@ -148,7 +170,9 @@ public final class Phone {
         draw = previousDraw = unlocking = 0;
         headphones = false;
         selfie = false;
+        sideways = false;
+        Alarms.stop();
         Flashlight.off();
-        Browser.close();
+        Browser.stop();
     }
 }

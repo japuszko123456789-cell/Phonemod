@@ -80,13 +80,41 @@ public final class Browser {
         if (browser != null) browser.executeJavaScript(code, browser.getURL(), 0);
     }
 
-    /** Pauses videos when the phone is put away, and resumes only those. */
-    static void media(boolean resume) {
-        js(resume
-                ? "document.querySelectorAll('video,audio').forEach(e=>{if(e.dataset.bp){delete e.dataset.bp;e.play();}})"
-                : "document.querySelectorAll('video,audio').forEach(e=>{if(!e.paused){e.dataset.bp='1';e.pause();}})");
+    public static final String TUBE = "https://m.youtube.com/?app=m&persist_app=1";
+    /** Whose page is loaded: "site" for the browser, "tube" for the YouTube app. */
+    private static String mode = "";
+
+    /** Opens the browser or YouTube where you left it. */
+    public static void show(boolean tube) {
+        if (browser == null) return;
+        String want = tube ? "tube" : "site";
+        String url = browser.getURL();
+        if (mode.equals(want) && url != null && url.startsWith("http")) return;
+        remember();
+        mode = want;
+        browser.loadURL(Settings.get(want, tube ? TUBE : HOME));
     }
 
+    private static void remember() {
+        String url = browser == null ? null : browser.getURL();
+        if (url == null || !url.startsWith("http") || mode.isEmpty()) return;
+        if (mode.equals("site") || url.contains("youtube.com")) Settings.put(mode, url);
+    }
+
+    /** Closes the page, so nothing keeps playing, but remembers where you were. */
+    static void stop() {
+        showing = false;
+        if (browser == null || mode.isEmpty()) return;
+        remember();
+        mode = "";
+        js("document.querySelectorAll('video,audio').forEach(e=>e.pause())");
+        browser.loadURL("about:blank");
+    }
+
+    /** The phone's volume, from 0 to 10. Sites like to reset it, so this is repeated. */
+    static void applyVolume() {
+        js("document.querySelectorAll('video,audio').forEach(e=>e.volume=" + Settings.volume() / 10.0 + ")");
+    }
     public static String toUrl(String input) {
         String text = input.trim();
         if (text.matches("^(?i)(https?|data|about):.*")) return text;
@@ -153,8 +181,4 @@ public final class Browser {
         }
     }
 
-    static void close() {
-        if (browser != null) browser.close();
-        browser = null;
-    }
 }

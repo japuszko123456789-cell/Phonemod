@@ -93,21 +93,18 @@ public final class TntSweeper extends Game {
         for (int i = 0; i < SIZE * SIZE; i++) {
             int x = left() + i % SIZE * size, y = TOP + i / SIZE * size;
             boolean boom = over && !won && tnt[i];
-            c.fill(x, y, size - 1, size - 1, open[i] ? 0xFFC9B8A0 : 0xFF5CB350);
-            if (!open[i]) c.fill(x, y + size / 3, size - 1, size - 1 - size / 3, 0xFF8A5A32);
+            c.texture(open[i] ? "block/sand" : "block/grass_block_side", x, y, size - 1, size - 1);
             if (boom) {
-                c.fill(x + 1, y + 2, size - 3, size - 5, 0xFFD8362F);
-                c.fill(x + 1, y + size / 2 - 2, size - 3, 3, 0xFFF2F4F7);
+                c.texture("block/tnt_side", x, y, size - 1, size - 1);
             } else if (flag[i]) {
-                c.fill(x + size / 2 - 1, y + 3, 1, size - 7, 0xFF101014);
-                c.fill(x + size / 2, y + 3, size / 3, size / 4, 0xFFD8362F);
+                c.texture("block/redstone_torch", x, y, size - 1, size - 1);
             } else if (open[i] && near(i) > 0) {
                 c.text(String.valueOf(near(i)), x + size / 2, y + size / 2 - 4, COLORS[near(i)], 1);
             }
         }
         if (playing()) c.text("Right click: flag", width / 2, TOP + size * SIZE + 4, 0xFFA0A0AA, 0.8f);
         // The card would hide the board you just lost, so it waits below it.
-        if (!started) card(c, "TNT Sweeper", "Left dig, right flag");
+        if (!started || paused) card(c, "TNT Sweeper", "Left dig, right flag");
         else if (over) c.text((won ? "Nice! " : "Boom! ") + "Click to play again", width / 2, TOP + size * SIZE + 4, 0xFF7CF08A, 0.8f);
     }
 }

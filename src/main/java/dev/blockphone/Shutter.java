@@ -1,5 +1,7 @@
 package dev.blockphone;
 
+import com.mojang.blaze3d.platform.NativeImage;
+import dev.blockphone.ui.CameraHud;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 
@@ -26,13 +28,25 @@ public final class Shutter {
         return Phone.stage() == Phone.Stage.CAMERA && Phone.selfie();
     }
 
+    private static NativeImage crop(NativeImage whole, int[] frame, int guiWidth, int guiHeight) {
+        int x = frame[0] * whole.getWidth() / guiWidth, y = frame[1] * whole.getHeight() / guiHeight;
+        int w = Math.max(1, frame[2] * whole.getWidth() / guiWidth), h = Math.max(1, frame[3] * whole.getHeight() / guiHeight);
+        NativeImage part = new NativeImage(w, h, false);
+        for (int row = 0; row < h; row++) {
+            for (int col = 0; col < w; col++) part.setPixel(col, row, whole.getPixel(x + col, y + row));
+        }
+        return part;
+    }
+
     /** Called every frame, after the world and before the hand. */
     public static void worldDrawn(Minecraft mc) {
         if (!wanted) return;
         wanted = false;
-        Screenshot.takeScreenshot(mc.getMainRenderTarget(), image -> {
+        int guiWidth = mc.getWindow().getGuiScaledWidth(), guiHeight = mc.getWindow().getGuiScaledHeight();
+        int[] frame = CameraHud.frame(guiWidth, guiHeight);
+        Screenshot.takeScreenshot(mc.getMainRenderTarget(), whole -> {
             Path file = Photos.newFile(mc, "phone_");
-            try (image) {
+            try (whole; NativeImage image = crop(whole, frame, guiWidth, guiHeight)) {
                 Files.createDirectories(file.getParent());
                 image.writeToFile(file);
                 lastFile = file;

@@ -18,14 +18,32 @@ public final class PhoneModel {
     public static final float WIDTH = 0.27f;
     public static final float HEIGHT = 0.48f;
 
+    private static float width() { return Phone.sideways() ? HEIGHT : WIDTH; }
+    private static float height() { return Phone.sideways() ? WIDTH : HEIGHT; }
+
     private PhoneModel() {}
 
     /** Draws the phone centred on the current position, facing you. */
     public static void submit(PoseStack pose, SubmitNodeCollector collector, int light) {
-        float x = WIDTH / 2 + 0.014f;
-        float y = HEIGHT / 2 + 0.022f;
-        collector.submitCustomGeometry(pose, RenderTypes.text(WHITE), (p, out) ->
-                box(p, out, light, 0xFF2C2C33, -x, -y, -0.025f, x, y, 0));
+        boolean wide = Phone.sideways();
+        float w = width(), h = height();
+        float x = w / 2 + 0.014f;
+        float y = h / 2 + 0.018f;
+        // The blue light the screen throws around itself.
+        collector.submitCustomGeometry(pose, RenderTypes.lightning(), (p, out) ->
+                halo(p, out, -x, -y, x, y, -0.03f, 0.07f, 46));
+        collector.submitCustomGeometry(pose, RenderTypes.text(WHITE), (p, out) -> {
+            box(p, out, light, 0xFF9A9AA4, -x, -y, -0.025f, x, y, -0.004f);
+            box(p, out, light, 0xFF17171C, -x + 0.005f, -y + 0.005f, -0.004f, x - 0.005f, y - 0.005f, 0);
+            // Volume and power buttons: on the right side, or on top when turned.
+            if (wide) {
+                box(p, out, light, 0xFFB9BEC9, -x + 0.07f, y, -0.02f, -x + 0.18f, y + 0.009f, -0.006f);
+                box(p, out, light, 0xFFB9BEC9, -x + 0.20f, y, -0.02f, -x + 0.25f, y + 0.009f, -0.006f);
+            } else {
+                box(p, out, light, 0xFFB9BEC9, x, y - 0.18f, -0.02f, x + 0.009f, y - 0.07f, -0.006f);
+                box(p, out, light, 0xFFB9BEC9, x, y - 0.25f, -0.02f, x + 0.009f, y - 0.20f, -0.006f);
+            }
+        });
 
         boolean locked = Phone.stage() == Phone.Stage.LOCKED;
         var page = Browser.get();
@@ -36,31 +54,61 @@ public final class PhoneModel {
         Photos.Picture wall = Wallpapers.get(locked ? Settings.lockWallpaper() : Settings.homeWallpaper());
         picture(pose, collector, wall.texture(), wall.width(), wall.height());
         if (locked) {
-            text(pose, collector, Phone.time(), 0, 0.17f, 0.0030f);
-            text(pose, collector, "Day " + Phone.day(), 0, 0.125f, 0.0013f);
-            text(pose, collector, "Click to unlock", 0, -0.19f, 0.0012f);
+            text(pose, collector, Phone.time(), 0, h * 0.35f, wide ? 0.0024f : 0.0030f);
+            text(pose, collector, "Day " + Phone.day(), 0, h * 0.24f, 0.0013f);
+            text(pose, collector, "Click to unlock", 0, -h * 0.38f, 0.0012f);
         } else {
-            text(pose, collector, Phone.time(), -0.085f, 0.22f, 0.0012f);
+            text(pose, collector, Phone.time(), -w / 2 + 0.05f, h / 2 - 0.02f, 0.0012f);
+            int columns = wide ? 7 : 4;
             int i = 0;
             for (PhoneScreen.App item : PhoneScreen.apps()) {
-                float left = -0.118f + i % 4 * 0.062f;
-                float top = 0.15f - i / 4 * 0.085f;
+                float left = -(columns * 0.062f - 0.012f) / 2 + i % columns * 0.062f;
+                float top = h / 2 - 0.06f - i / columns * (wide ? 0.065f : 0.085f);
                 i++;
+                if (top - 0.05f < -h / 2) break;
                 collector.submitCustomGeometry(pose, RenderTypes.text(item.texture()), (p, out) ->
                         flat(p, out, 0xFFFFFFFF, left, top - 0.050f, left + 0.050f, top, 0.004f));
             }
         }
         // Punch-hole camera
+        float cx = wide ? -w / 2 + 0.014f : 0, cy = wide ? 0 : h / 2 - 0.014f;
         collector.submitCustomGeometry(pose, RenderTypes.text(WHITE), (p, out) ->
-                flat(p, out, 0xFF000000, -0.008f, 0.218f, 0.008f, 0.234f, 0.005f));
+                flat(p, out, 0xFF000000, cx - 0.008f, cy - 0.008f, cx + 0.008f, cy + 0.008f, 0.005f));
     }
 
-    /** Arms come up from below, palms behind the phone, thumbs resting on the front. */
+    /** A soft blue fade around a rectangle. */
+    static void halo(PoseStack.Pose p, VertexConsumer out, float x0, float y0, float x1, float y1, float z,
+                     float size, int alpha) {
+        float[] a = {x0, y0, z}, b = {x1, y0, z}, c = {x1, y1, z}, d = {x0, y1, z};
+        float[] oa = {x0 - size, y0 - size, z}, ob = {x1 + size, y0 - size, z};
+        float[] oc = {x1 + size, y1 + size, z}, od = {x0 - size, y1 + size, z};
+        glowQuad(p, out, a, alpha, b, alpha, ob, 0, oa, 0, 0x4A8CFF);
+        glowQuad(p, out, b, alpha, c, alpha, oc, 0, ob, 0, 0x4A8CFF);
+        glowQuad(p, out, c, alpha, d, alpha, od, 0, oc, 0, 0x4A8CFF);
+        glowQuad(p, out, d, alpha, a, alpha, oa, 0, od, 0, 0x4A8CFF);
+    }
+
+    /** A glowing four-cornered patch, seen from both sides, each corner with its own strength. */
+    static void glowQuad(PoseStack.Pose p, VertexConsumer out, float[] a, int aa, float[] b, int ba,
+                         float[] c, int ca, float[] d, int da, int color) {
+        float[][] points = {a, b, c, d};
+        int[] alphas = {aa, ba, ca, da};
+        for (int i = 0; i < 4; i++) glow(p, out, points[i], alphas[i], color);
+        for (int i = 3; i >= 0; i--) glow(p, out, points[i], alphas[i], color);
+    }
+
+    private static void glow(PoseStack.Pose p, VertexConsumer out, float[] at, int alpha, int color) {
+        out.addVertex(p, at[0], at[1], at[2]).setColor(alpha << 24 | color);
+    }
+
+    /** Arms come up from below, palms behind the phone. The right one reaches round to tap the screen. */
     public static void hands(PoseStack pose, SubmitNodeCollector collector, int light, Identifier skin, float tap) {
         for (int side = -1; side <= 1; side += 2) {
             boolean right = side > 0;
+            float reach = right ? tap : 0;
             pose.pushPose();
-            pose.translate(side * (WIDTH / 2 + 0.012f), -0.13f, -0.05f);
+            pose.translate(side * (width() / 2 + 0.012f) - reach * (width() / 2 - 0.02f), -0.13f + reach * 0.09f,
+                    -0.05f + reach * 0.11f);
             pose.mulPose(Axis.ZP.rotationDegrees(side * 28));
             pose.mulPose(Axis.XP.rotationDegrees(-22));
             int u = right ? 44 : 36;
@@ -69,26 +117,6 @@ public final class PhoneModel {
                 limb(p, out, light, u, v, -0.055f, -0.75f, -0.05f, 0.055f, 0.06f, 0.035f);
                 // The sleeve layer of the skin, very slightly bigger.
                 limb(p, out, light, right ? 44 : 52, right ? 36 : 52, -0.060f, -0.752f, -0.055f, 0.060f, 0.065f, 0.040f);
-            });
-            pose.popPose();
-
-            // Thumb, on top of the screen's lower edge.
-            boolean tapping = right && tap > 0;
-            pose.pushPose();
-            pose.translate(side * (WIDTH / 2 + 0.020f) - (tapping ? side * tap * 0.08f : 0), -0.14f + (tapping ? tap * 0.07f : 0), 0.012f);
-            pose.mulPose(Axis.ZP.rotationDegrees(side * 55));
-            collector.submitCustomGeometry(pose, RenderTypes.text(skin), (p, out) ->
-                    limb(p, out, light, u, v, -0.022f, -0.035f, -0.01f, 0.022f, 0.095f, 0.022f));
-            pose.popPose();
-
-            // Fingertips curling round the edge.
-            pose.pushPose();
-            pose.translate(side * (WIDTH / 2 + 0.028f), -0.08f, -0.012f);
-            collector.submitCustomGeometry(pose, RenderTypes.text(skin), (p, out) -> {
-                for (int finger = 0; finger < 3; finger++) {
-                    float y = finger * 0.040f;
-                    limb(p, out, light, u, v, -0.016f, y, -0.03f, 0.016f, y + 0.034f, 0.024f);
-                }
             });
             pose.popPose();
         }
@@ -123,14 +151,14 @@ public final class PhoneModel {
     /** Fills the screen with a texture, cropping the edges that do not fit. */
     private static void picture(PoseStack pose, SubmitNodeCollector collector, Identifier texture, int w, int h) {
         float have = w / (float) Math.max(1, h);
-        float want = WIDTH / HEIGHT;
+        float want = width() / height();
         float u = Math.min(1, want / have) / 2;
         float v = Math.min(1, have / want) / 2;
         collector.submitCustomGeometry(pose, RenderTypes.text(texture), (p, out) -> {
-            vertex(p, out, FULL_BRIGHT, 0xFFFFFFFF, -WIDTH / 2, HEIGHT / 2, 0.002f, 0.5f - u, 0.5f - v);
-            vertex(p, out, FULL_BRIGHT, 0xFFFFFFFF, -WIDTH / 2, -HEIGHT / 2, 0.002f, 0.5f - u, 0.5f + v);
-            vertex(p, out, FULL_BRIGHT, 0xFFFFFFFF, WIDTH / 2, -HEIGHT / 2, 0.002f, 0.5f + u, 0.5f + v);
-            vertex(p, out, FULL_BRIGHT, 0xFFFFFFFF, WIDTH / 2, HEIGHT / 2, 0.002f, 0.5f + u, 0.5f - v);
+            vertex(p, out, FULL_BRIGHT, 0xFFFFFFFF, -width() / 2, height() / 2, 0.002f, 0.5f - u, 0.5f - v);
+            vertex(p, out, FULL_BRIGHT, 0xFFFFFFFF, -width() / 2, -height() / 2, 0.002f, 0.5f - u, 0.5f + v);
+            vertex(p, out, FULL_BRIGHT, 0xFFFFFFFF, width() / 2, -height() / 2, 0.002f, 0.5f + u, 0.5f + v);
+            vertex(p, out, FULL_BRIGHT, 0xFFFFFFFF, width() / 2, height() / 2, 0.002f, 0.5f + u, 0.5f - v);
         });
     }
 

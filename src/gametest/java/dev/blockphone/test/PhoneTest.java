@@ -2,7 +2,9 @@ package dev.blockphone.test;
 
 import de.keksuccino.rinku.Rinku;
 import com.mojang.blaze3d.platform.InputConstants;
+import dev.blockphone.Alarms;
 import dev.blockphone.BlockPhone;
+import dev.blockphone.Installs;
 import dev.blockphone.Flashlight;
 import dev.blockphone.Phone;
 import dev.blockphone.Settings;
@@ -81,6 +83,13 @@ public class PhoneTest implements FabricClientGameTest {
             context.getInput().pressKey(o -> o.keyAttack);
             wait(context, 30);
             check(context.computeOnClient(mc -> Shutter.lastFile() != null && Files.exists(Shutter.lastFile())), "photo not saved");
+            check(context.computeOnClient(mc -> {
+                try (var in = Files.newInputStream(Shutter.lastFile()); var photo = com.mojang.blaze3d.platform.NativeImage.read(in)) {
+                    return photo.getHeight() > photo.getWidth();
+                } catch (java.io.IOException e) {
+                    return false;
+                }
+            }), "photo is not cut to the viewfinder");
             context.getInput().pressKey(o -> o.keyUse);
             wait(context, 5);
             stage(context, Phone.Stage.UNLOCKED);
@@ -123,12 +132,19 @@ public class PhoneTest implements FabricClientGameTest {
             shot(context, "12-calculator");
 
             open(context, PhoneScreen.App.STORE);
-            shot(context, "13-store");
+            context.runOnClient(mc -> Installs.start(PhoneScreen.App.RUNNER.name(), "Block Runner"));
+            wait(context, 40);
+            shot(context, "13-store-installing");
+            check(context.computeOnClient(mc -> !Settings.installed("RUNNER")), "installed too fast");
+            wait(context, 90);
+            check(context.computeOnClient(mc -> Settings.installed("RUNNER")), "never installed");
             context.runOnClient(mc -> {
                 for (PhoneScreen.App app : PhoneScreen.App.values()) {
                     if (app.game() != null) Settings.setInstalled(app.name(), true);
                 }
+                PhoneScreen.move(PhoneScreen.App.RUNNER, 0);
             });
+            check(context.computeOnClient(mc -> PhoneScreen.apps().get(0) == PhoneScreen.App.RUNNER), "app did not move");
             open(context, PhoneScreen.App.HOME);
             shot(context, "14-home-with-games");
             for (PhoneScreen.App app : PhoneScreen.App.values()) {
@@ -137,15 +153,54 @@ public class PhoneTest implements FabricClientGameTest {
                 context.getInput().pressKey(32); // Space
                 wait(context, 20);
                 shot(context, "15-game-" + app.name().toLowerCase(java.util.Locale.ROOT));
+                context.getInput().pressKey(256); // Esc
+                context.waitTicks(3);
+                check(context.computeOnClient(mc -> PhoneScreen.current() == PhoneScreen.App.HOME), "Esc did not leave the game");
+            }
+
+            open(context, PhoneScreen.App.YOUTUBE);
+            wait(context, 100);
+            shot(context, "16-youtube");
+            open(context, PhoneScreen.App.COMPASS);
+            wait(context, 5);
+            shot(context, "17-compass");
+            open(context, PhoneScreen.App.ALARM);
+            shot(context, "18-alarm");
+
+            // Turned on its side.
+            context.runOnClient(mc -> Phone.turn());
+            for (PhoneScreen.App app : new PhoneScreen.App[]{PhoneScreen.App.HOME, PhoneScreen.App.SETTINGS,
+                    PhoneScreen.App.CALCULATOR, PhoneScreen.App.RUNNER}) {
+                open(context, app);
+                wait(context, 10);
+                shot(context, "19-sideways-" + app.name().toLowerCase(java.util.Locale.ROOT));
             }
             open(context, PhoneScreen.App.HOME);
-            shot(context, "16-home-again");
+            context.setScreen(() -> null);
+            wait(context, 10);
+            shot(context, "20-sideways-in-hands");
+            context.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+            wait(context, 10);
+            shot(context, "21-sideways-third-person");
+            context.runOnClient(mc -> {
+                mc.options.setCameraType(CameraType.FIRST_PERSON);
+                Phone.turn();
+            });
+
+            // The alarm rings when the Minecraft clock passes it (07:05 is tick 1083).
+            world.getServer().runCommand("time set 1000");
+            wait(context, 10);
+            context.runOnClient(mc -> Alarms.save(java.util.List.of(new Alarms.Alarm(7 * 60 + 5, true))));
+            for (int i = 0; i < 300 && context.computeOnClient(mc -> Alarms.ringing()) == null; i++) wait(context, 1);
+            check(context.computeOnClient(mc -> Alarms.ringing()) != null, "alarm did not ring");
+            shot(context, "22-alarm-ringing");
+            context.runOnClient(mc -> Alarms.stop());
             context.setScreen(() -> null);
 
-            context.getInput().pressKey(o -> o.keySwapOffhand);
+            context.runOnClient(mc -> Phone.powerOff(mc));
             wait(context, 30);
             stage(context, Phone.Stage.AWAY);
-            shot(context, "17-away");
+            shot(context, "24-away");
         }
         System.out.println("BLOCKPHONE TEST PASSED");
     }

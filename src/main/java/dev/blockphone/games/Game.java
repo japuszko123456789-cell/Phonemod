@@ -8,7 +8,7 @@ public abstract class Game {
 
     protected final Random random = new Random();
     protected int width = 150, height = 200;
-    protected boolean started, over;
+    protected boolean started, over, paused;
     public int score, best;
 
     public void resize(int width, int height) {
@@ -20,12 +20,18 @@ public abstract class Game {
 
     protected void resized() {}
 
-    public boolean playing() { return started && !over; }
+    public boolean playing() { return started && !over && !paused; }
+    public boolean paused() { return paused; }
+
+    /** Freezes a game in progress until you come back to it. */
+    public void pause() {
+        if (started && !over) paused = true;
+    }
     public boolean over() { return over; }
 
     public void start() {
         started = true;
-        over = false;
+        over = paused = false;
         score = 0;
         reset();
     }
@@ -37,6 +43,10 @@ public abstract class Game {
     public abstract void draw(Canvas c);
 
     public void press(Key key) {
+        if (paused) {
+            if (key == Key.OK) paused = false;
+            return;
+        }
         if (!playing()) {
             if (key == Key.OK || key == Key.UP) start();
             return;
@@ -47,7 +57,8 @@ public abstract class Game {
     protected abstract void play(Key key);
 
     public void click(int x, int y, boolean right) {
-        if (!playing()) start();
+        if (paused) paused = false;
+        else if (!playing()) start();
         else touch(x, y, right);
     }
 
@@ -63,6 +74,11 @@ public abstract class Game {
         if (playing()) return;
         int y = height / 2 - 30;
         c.fill(6, y, width - 12, 62, 0xE0101014);
+        if (paused) {
+            c.text("Paused", width / 2, y + 12, 0xFFFFD54A, 1.4f);
+            c.text("Click or Space to go on", width / 2, y + 40, 0xFF7CF08A, 0.8f);
+            return;
+        }
         c.text(over ? "Game over" : title, width / 2, y + 7, 0xFFFFD54A, 1.2f);
         c.text(over ? "Score " + score + "   Best " + best : help, width / 2, y + 27, 0xFFFFFFFF, 0.8f);
         c.text("Click or Space to play", width / 2, y + 45, 0xFF7CF08A, 0.8f);

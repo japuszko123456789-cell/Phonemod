@@ -1,14 +1,15 @@
-BLOCK PHONE 3.1 - Fabric 1.21.11, client side
+BLOCK PHONE 3.2 - Fabric 1.21.11, client side
 
-  F             take the phone out / put it away
+  F             take the phone out / put it away (also stops a ringing alarm)
   Left click    unlock, then zoom in
-  Esc           zoom out
-  H             headphones (audio carries on when the phone is away)
-  Camera app    left click photo, R flip, wheel selfie distance, right click back
-
-  Apps          Browser, Camera, Gallery, YouTube, Calculator, Torch, Store, Settings
-  Store         get or remove games: Block Runner, Snake, Block Bird, TNT Sweeper, Ore Merge
-  Games         arrows or WASD, Space, or the mouse
+  Esc           back to the home screen, then out of the phone
+  H             headphones (audio keeps playing when the phone is away)
+  Phone edges   click a side to turn the phone
+  Side buttons  long one: top half louder, bottom half quieter. Short one: off
+  Home screen   search bar = web browser; drag apps to move them
+  Camera        left click photo, R flip, wheel selfie distance, right click back
+  Games         arrows or WASD, Space, mouse, P to pause
+  Store         get games; remove them in Settings > Apps
 
 Just drop the jar in your mods folder. There is nothing else to set up.
 

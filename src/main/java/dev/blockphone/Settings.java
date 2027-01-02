@@ -27,11 +27,31 @@ public final class Settings {
 
     public static void setBest(String game, int score) { set("best." + game, String.valueOf(score)); }
 
-    public static String lockWallpaper() { return VALUES.getProperty("lockWallpaper", "Sky"); }
-    public static String homeWallpaper() { return VALUES.getProperty("homeWallpaper", "Hills"); }
+    public static String get(String key, String otherwise) { return VALUES.getProperty(key, otherwise); }
+    public static void put(String key, String value) { set(key, value); }
+
+    public static String lockWallpaper() { return wallpaper("lockWallpaper", "Wave"); }
+    public static String homeWallpaper() { return wallpaper("homeWallpaper", "Bloom"); }
+
+    private static String wallpaper(String key, String otherwise) {
+        String name = VALUES.getProperty(key, otherwise);
+        // Pictures have file names. Anything else that is not a built-in wallpaper is from an older version.
+        return name.endsWith(".png") || Wallpapers.BUILT_IN.contains(name) ? name : otherwise;
+    }
 
     public static void setLockWallpaper(String name) { set("lockWallpaper", name); }
     public static void setHomeWallpaper(String name) { set("homeWallpaper", name); }
+
+    public static int volume() { return number("volume", 7); }
+    public static void setVolume(int value) { set("volume", String.valueOf(Math.max(0, Math.min(10, value)))); }
+
+    private static int number(String key, int otherwise) {
+        try {
+            return Integer.parseInt(VALUES.getProperty(key, String.valueOf(otherwise)));
+        } catch (NumberFormatException e) {
+            return otherwise;
+        }
+    }
 
     private static Path file() {
         return FabricLoader.getInstance().getConfigDir().resolve("blockphone.properties");

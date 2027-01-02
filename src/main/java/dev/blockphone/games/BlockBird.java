@@ -30,6 +30,13 @@ public final class BlockBird extends Game {
     }
 
     @Override
+    protected void resized() {
+        pillars.clear();
+        y = Math.min(y, height / 2f);
+        next = 0;
+    }
+
+    @Override
     protected void play(Key key) {
         if (key == Key.OK || key == Key.UP) fall = -125;
     }
@@ -65,12 +72,8 @@ public final class BlockBird extends Game {
     private void stone(Canvas c, int x, int top, int h, boolean capBelow) {
         int from = Math.max(0, x), to = Math.min(width, x + WIDE);
         if (to <= from || h <= 0) return;
-        c.fill(from, top, to - from, h, 0xFF7A8290);
-        for (int i = 0; i * 8 < h - 3; i++) {
-            int bx = x + 4 + i % 2 * 10;
-            if (bx >= 0 && bx + 6 <= width) c.fill(bx, top + i * 8 + 3, 6, 3, 0xFF5F6673);
-        }
-        c.fill(from, capBelow ? top + h - 5 : top, to - from, 5, 0xFFC9CED6);
+        c.tiles("block/stone_bricks", from, top, to - from, h, 12, 0xFFFFFFFF);
+        c.fill(from, capBelow ? top + h - 3 : top, to - from, 3, 0x60000000);
     }
 
     @Override
@@ -82,10 +85,9 @@ public final class BlockBird extends Game {
             stone(c, (int) p.x, 0, p.gap, true);
             stone(c, (int) p.x, p.gap + GAP, height - 12 - p.gap - GAP, false);
         }
-        c.fill(0, height - 12, width, 12, 0xFF8A5A32);
-        c.fill(0, height - 12, width, 4, 0xFF5CB350);
+        c.tiles("block/grass_block_side", 0, height - 12, width, 12, 12, 0xFFFFFFFF);
         int x = width / 4, at = started ? (int) y : height / 4;
-        c.fill(x - 6, at - 5, 12, 10, 0xFFD8362F);
+        c.texture("block/red_wool", x - 6, at - 5, 12, 10);
         c.fill(x - 7, at + (fall < 0 ? 0 : -3), 7, 4, 0xFF9E1F1A);
         c.fill(x + 2, at - 4, 3, 3, 0xFFFFFFFF);
         c.fill(x + 3, at - 3, 2, 2, 0xFF101014);

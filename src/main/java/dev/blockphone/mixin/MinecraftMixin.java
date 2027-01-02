@@ -1,5 +1,6 @@
 package dev.blockphone.mixin;
 
+import dev.blockphone.Alarms;
 import dev.blockphone.BlockPhone;
 import dev.blockphone.Phone;
 import dev.blockphone.Shutter;
@@ -26,6 +27,7 @@ public abstract class MinecraftMixin {
         Minecraft mc = (Minecraft) (Object) this;
         while (BlockPhone.HEADPHONES.consumeClick()) Phone.toggleHeadphones(mc);
         boolean flip = blockphone$pressed(BlockPhone.FLIP_CAMERA);
+        if (Alarms.ringing() != null && blockphone$pressed(options.keySwapOffhand)) Alarms.stop();
         if (!Phone.out()) {
             // Sneak + F still swaps your real items.
             if (!options.keyShift.isDown() && blockphone$pressed(options.keySwapOffhand)) Phone.take(mc);

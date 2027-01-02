@@ -6,7 +6,8 @@ import java.util.List;
 /** Slide the blocks. Two of the same ore melt into the next one up. */
 public final class OreMerge extends Game {
     private static final String[] NAMES = {"Dirt", "Stone", "Coal", "Copper", "Iron", "Redstone", "Lapis", "Gold", "Emerald", "Diamond", "Netherite"};
-    private static final int[] COLORS = {0xFF8A5A32, 0xFF7A8290, 0xFF2E2E34, 0xFFC96F45, 0xFFC9CED6, 0xFFC0271F, 0xFF2F4FB8, 0xFFE3B428, 0xFF1FA85C, 0xFF3CC8D8, 0xFF4A3A48};
+    private static final String[] BLOCKS = {"dirt", "stone", "coal_block", "copper_block", "iron_block", "redstone_block",
+            "lapis_block", "gold_block", "emerald_block", "diamond_block", "netherite_block"};
     /** 0 is empty, otherwise the ore's place in the list plus one. */
     private final int[] grid = new int[16];
 
@@ -88,11 +89,13 @@ public final class OreMerge extends Game {
         int left = (width - size * 4) / 2, top = Math.max(30, (height - size * 4) / 2);
         for (int i = 0; i < 16; i++) {
             int x = left + i % 4 * size, y = top + i / 4 * size;
-            c.fill(x + 1, y + 1, size - 2, size - 2, grid[i] == 0 ? 0xFF34323A : COLORS[grid[i] - 1]);
-            if (grid[i] == 0) continue;
-            c.fill(x + 1, y + 1, size - 2, 2, 0x50FFFFFF);
-            c.fill(x + 1, y + size - 4, size - 2, 3, 0x50000000);
-            c.text(NAMES[grid[i] - 1], x + size / 2, y + size / 2 - 3, grid[i] == 5 ? 0xFF101014 : 0xFFFFFFFF, 0.6f);
+            if (grid[i] == 0) {
+                c.fill(x + 1, y + 1, size - 2, size - 2, 0xFF34323A);
+                continue;
+            }
+            c.texture("block/" + BLOCKS[grid[i] - 1], x + 1, y + 1, size - 2, size - 2);
+            c.fill(x + 1, y + size / 2 - 5, size - 2, 10, 0x90000000);
+            c.text(NAMES[grid[i] - 1], x + size / 2, y + size / 2 - 3, 0xFFFFFFFF, 0.6f);
         }
         if (playing()) c.text("Arrows, WASD or click a side", width / 2, top + size * 4 + 5, 0xFFA0A0AA, 0.7f);
         card(c, "Ore Merge", "Join matching ores");

@@ -133,18 +133,23 @@ public final class BlockRunner extends Game {
         c.fill(width - 34, 14, 14, 14, 0xFFFFE45C);
         c.fill(12, top - 22, 26, 8, 0xFFFFFFFF);
         c.fill(20, top - 27, 14, 5, 0xFFFFFFFF);
-        // Ground, one line at a time, so the stripes rush towards you.
+        // Ground, one line at a time, so the blocks rush towards you.
         for (int y = top; y < height; y++) {
             float s = Math.max(0.02f, (y - top + 0.5f) / (feet() - top));
             float depth = (1 / s - 1) / 2.6f + travelled;
-            boolean band = Math.floorMod((int) Math.floor(depth * 5), 2) == 0;
-            c.fill(0, y, width, 1, band ? 0xFF5CB350 : 0xFF55A64A);
+            int v = 15 - Math.floorMod((int) Math.floor(depth * 64), 16);
+            int grass = Math.max(8, (int) (width * 0.22f * s));
             int half = (int) (width * 0.46f * s);
-            c.fill(width / 2 - half, y, half * 2, 1, band ? 0xFF8A7B6A : 0xFF7E7061);
-            int edge = (int) (width * 0.15f * s);
-            if (band) {
-                c.fill(width / 2 - edge, y, 1, 1, 0xFFE8E0C8);
-                c.fill(width / 2 + edge, y, 1, 1, 0xFFE8E0C8);
+            for (int x = width / 2 - half; x > 0; x -= grass) {
+                c.texture("block/grass_block_top", x - grass, y, grass, 1, 0, v, 16, 1, 0xFF7CBD6B);
+            }
+            for (int x = width / 2 + half; x < width; x += grass) {
+                c.texture("block/grass_block_top", x, y, grass, 1, 0, v, 16, 1, 0xFF7CBD6B);
+            }
+            for (int lane = 0; lane < 3; lane++) {
+                int from = width / 2 - half + lane * half * 2 / 3;
+                int to = width / 2 - half + (lane + 1) * half * 2 / 3;
+                if (to > from) c.texture("block/gravel", from, y, to - from, 1, 0, v, 16, 1, 0xFFFFFFFF);
             }
         }
         List<Thing> order = new ArrayList<>(things);
@@ -163,33 +168,21 @@ public final class BlockRunner extends Game {
         int w = Math.max(3, (int) (width * 0.25f * s)), u = Math.max(1, w / 8);
         switch (thing.kind) {
             case EMERALD -> {
-                int e = Math.max(1, w / 6);
-                c.fill(x - e, y - 5 * e, e * 2, e, 0xFFB6FFD0);
-                c.fill(x - 2 * e, y - 4 * e, e * 4, e * 2, 0xFF2ECC71);
-                c.fill(x - e, y - 2 * e, e * 2, e, 0xFF1E8A4C);
+                int e = Math.max(3, w * 3 / 4);
+                c.texture("item/emerald", x - e / 2, y - e, e, e);
             }
             case LOG -> {
-                int h = w * 3 / 8;
-                c.fill(x - w / 2, y - h, w, h, 0xFF8A5A32);
-                c.fill(x - w / 2, y - h, w, u, 0xFFB98552);
-                c.fill(x - w / 2, y - h, u * 2, h, 0xFFD2A56C);
-                c.fill(x - w / 2, y - u, w, u, 0xFF5F3D22);
+                int h = Math.max(2, w * 3 / 8);
+                c.texture("block/oak_log_top", x - w / 2, y - h, h, h);
+                c.tiles("block/oak_log", x - w / 2 + h, y - h, w - h, h, h, 0xFFFFFFFF);
             }
             case BEAM -> {
                 int h = w * 9 / 8;
-                c.fill(x - w / 2, y - h, u, h, 0xFF5F3D22);
-                c.fill(x + w / 2 - u, y - h, u, h, 0xFF5F3D22);
-                c.fill(x - w / 2, y - h, w, w * 3 / 8, 0xFFD8362F);
-                for (int i = 0; i < 4; i += 2) c.fill(x - w / 2 + i * w / 4, y - h, w / 4, w * 3 / 8, 0xFFF2F4F7);
+                c.tiles("block/oak_planks", x - w / 2, y - h, u * 2, h, u * 2, 0xFFFFFFFF);
+                c.tiles("block/oak_planks", x + w / 2 - u * 2, y - h, u * 2, h, u * 2, 0xFFFFFFFF);
+                c.tiles("block/tnt_side", x - w / 2, y - h, w, Math.max(2, w * 3 / 8), Math.max(2, w / 2), 0xFFFFFFFF);
             }
-            case CART -> {
-                int h = w * 7 / 8;
-                c.fill(x - w / 2, y - h, w, h - u, 0xFF7A8290);
-                c.fill(x - w / 2, y - h, w, u * 2, 0xFFC9CED6);
-                c.fill(x - w / 2 + u, y - h + u * 3, w - u * 2, h / 3, 0xFF3D434E);
-                c.fill(x - w / 2 + u, y - u * 2, u * 2, u * 2, 0xFF17202B);
-                c.fill(x + w / 2 - u * 3, y - u * 2, u * 2, u * 2, 0xFF17202B);
-            }
+            case CART -> c.texture("item/minecart", x - w * 5 / 8, y - w * 9 / 8, w * 5 / 4, w * 5 / 4);
         }
     }
 

@@ -5,24 +5,23 @@ import java.util.Deque;
 
 /** Eat apples, get longer, do not bite yourself or the wall. */
 public final class Snake extends Game {
-    private static final int CELL = 10, TOP = 14;
+    private static final int TOP = 14;
     private final Deque<int[]> body = new ArrayDeque<>();
     private int dx, dy, nx, ny, appleX, appleY;
     private float clock;
+    /** The board keeps its size for a whole game, even if the phone is turned. */
+    private int columns = 15, lines = 20;
 
-    private int cols() { return width / CELL; }
-    private int rows() { return (height - TOP) / CELL; }
-    private int left() { return (width - cols() * CELL) / 2; }
-
-    @Override
-    protected void resized() {
-        started = over = false;
-        body.clear();
-    }
+    private int cols() { return columns; }
+    private int rows() { return lines; }
+    private int cell() { return Math.max(4, Math.min(width / columns, (height - TOP) / lines)); }
+    private int left() { return (width - columns * cell()) / 2; }
 
     @Override
     protected void reset() {
         body.clear();
+        columns = Math.max(8, width / 10);
+        lines = Math.max(8, (height - TOP) / 10);
         int x = cols() / 2, y = rows() / 2;
         for (int i = 0; i < 3; i++) body.addLast(new int[]{x - i, y});
         dx = nx = 1;
@@ -63,7 +62,8 @@ public final class Snake extends Game {
     @Override
     protected void touch(int x, int y, boolean right) {
         int[] head = body.peekFirst();
-        int ox = x - (left() + head[0] * CELL + CELL / 2), oy = y - (TOP + head[1] * CELL + CELL / 2);
+        int size = cell();
+        int ox = x - (left() + head[0] * size + size / 2), oy = y - (TOP + head[1] * size + size / 2);
         if (dx != 0) turn(0, oy < 0 ? -1 : 1);
         else turn(ox < 0 ? -1 : 1, 0);
     }
@@ -95,25 +95,19 @@ public final class Snake extends Game {
     public void draw(Canvas c) {
         c.fill(0, 0, width, height, 0xFF14161C);
         c.text("Apples " + score + "   Best " + best, width / 2, 3, 0xFFFFFFFF, 0.9f);
+        int size = cell();
         for (int x = 0; x < cols(); x++) {
             for (int y = 0; y < rows(); y++) {
-                c.fill(left() + x * CELL, TOP + y * CELL, CELL, CELL, (x + y) % 2 == 0 ? 0xFF5CB350 : 0xFF55A64A);
+                c.texture("block/grass_block_top", left() + x * size, TOP + y * size, size, size,
+                        0, 0, 16, 16, (x + y) % 2 == 0 ? 0xFF7CBD6B : 0xFF6EAA5E);
             }
         }
         if (!body.isEmpty()) {
-            int ax = left() + appleX * CELL, ay = TOP + appleY * CELL;
-            c.fill(ax + 1, ay + 2, 8, 7, 0xFFD8362F);
-            c.fill(ax + 4, ay, 2, 3, 0xFF5F3D22);
-            c.fill(ax + 2, ay + 3, 2, 2, 0xFFFF9A90);
+            c.texture("item/apple", left() + appleX * size, TOP + appleY * size, size, size);
             boolean head = true;
             for (int[] part : body) {
-                int x = left() + part[0] * CELL, y = TOP + part[1] * CELL;
-                c.fill(x, y, CELL, CELL, 0xFF27468F);
-                c.fill(x + 1, y + 1, CELL - 2, CELL - 2, head ? 0xFF7FB8FF : 0xFF3F76E4);
-                if (head) {
-                    c.fill(x + 2, y + 3, 2, 2, 0xFF101014);
-                    c.fill(x + 6, y + 3, 2, 2, 0xFF101014);
-                }
+                c.texture(head ? "block/carved_pumpkin" : "block/blue_wool",
+                        left() + part[0] * size, TOP + part[1] * size, size, size);
                 head = false;
             }
         }

@@ -2,6 +2,6 @@
   "required": true,
   "package": "dev.blockphone.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["MinecraftMixin", "ItemInHandRendererMixin", "GameRendererMixin", "CameraMixin", "LevelRendererMixin", "PlayerModelMixin"],
+  "client": ["MinecraftMixin", "ItemInHandRendererMixin", "GameRendererMixin", "CameraMixin", "LevelRendererMixin", "PlayerModelMixin", "KeyboardInputMixin", "GuiMixin"],
   "injectors": { "defaultRequire": 1 }
 }

@@ -12,6 +12,6 @@ public final class Self {
     public static Look look(int entityId) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || entityId != mc.player.getId()) return null;
-        return new Look(Phone.out(), Phone.headphones(), Phone.stage() == Phone.Stage.LOCKED);
+        return new Look(Phone.out() && Phone.stage() != Phone.Stage.CAMERA, Phone.headphones(), Phone.stage() == Phone.Stage.LOCKED);
     }
 }
