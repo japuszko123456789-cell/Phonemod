@@ -337,7 +337,7 @@ public class PhoneScreen extends Screen {
         return new int[]{px - w - 7, py + ph - 20, w, 18};
     }
 
-    private void toOffhand() {
+    public void toOffhand() {
         Phone.switchHands(minecraft);
         onClose();
     }

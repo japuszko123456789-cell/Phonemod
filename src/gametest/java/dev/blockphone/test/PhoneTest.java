@@ -199,7 +199,8 @@ public class PhoneTest implements FabricClientGameTest {
             context.runOnClient(mc -> ((PhoneScreen) mc.screen).go("data:text/html,<body style='margin:0;height:600vh'>"
                     + "<script>onscroll=()=>location.hash='swiped'</script></body>"));
             wait(context, 60);
-            context.getInput().pressKey(BlockPhone.OFFHAND);
+            // While a web page is up, letters go to the page, so the button beside the phone is used.
+            context.runOnClient(mc -> ((PhoneScreen) mc.screen).toOffhand());
             wait(context, 20);
             check(context.computeOnClient(mc -> Phone.offhand() && mc.screen == null), "did not move to the off hand");
             shot(context, "23-off-hand");
